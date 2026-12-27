@@ -25,7 +25,7 @@ export class Stage {     // renderer shared by every round
     this.cam = new THREE.PerspectiveCamera(42, 1, .8, 900);
     this.resize(); addEventListener('resize', () => this.resize());
   }
-  resize() { const w = innerWidth, h = innerHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.w = w; this.h = h; }
+  resize() { const w = innerWidth, h = innerHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.w = w; this.h = h; this.phone = w < 600 || h < 500; document.body.classList.toggle('phone', this.phone); }     // no iPad is ever that small, whichever way up
 }
 
 export class Game {
@@ -639,7 +639,7 @@ export class Game {
   end(win, why) { if (this.over) return; this.over = true; if (this.P && !this.P.fin) { this.startPlug(win, why); return; } this.emit('end', win, why); }
   render(dt) {
     const h = this.me, c = this.stage.cam, asp = this.stage.w / this.stage.h; this.camR += (h.r - this.camR) * Math.min(1, .7 * dt); this.pulseFx(dt); this.shake = Math.max(0, this.shake - dt * 1.8);
-    let tall = 0; const z = (this.cfg.demo ? 1.25 : 1) * (asp < 1 ? 1.32 : asp < 1.4 ? 1.1 : 1), D0 = Math.max(camD(this.camR) * z, 2 * this.camR / (.836 * Math.min(.5, .6 * asp))); if (!this.cfg.demo) for (const o of this.all) if (o.H > D0 * .45 && o.st < 2 && Math.abs(o.x - h.x) < o.R + D0 * .3 && o.z > h.z - o.R && o.z < h.z + D0 * .5 + o.R) tall = Math.max(tall, o.H); this.up = (this.up || 0) + (Math.max(0, tall * 1.5 - D0) - (this.up || 0)) * Math.min(1, 1.6 * dt); const D = this.D = D0 + this.up, s = this.shake * this.shake * .5 * (1 + this.camR * .3), zm = D0 / 14.87; if (!(Math.abs(zm / this.zm - 1) < .012)) { this.zm = zm; if (!this.P) for (const o of this.all) if (o.st < 2 && VIS[o.tier]) this.mat4(o); } const tx = h.x + (this.cfg.offX || 0) * D, tz = h.z + (this.cfg.offZ || 0) * D;
+    let tall = 0; const z = (this.cfg.demo ? 1.25 : 1) * (asp < 1 ? 1.32 : asp < 1.4 ? 1.1 : 1), D0 = Math.max(camD(this.camR) * z, 2 * this.camR / (.836 * Math.min(.5, .6 * asp))) * (this.stage.phone && !this.cfg.demo ? 1.14 : 1); if (!this.cfg.demo) for (const o of this.all) if (o.H > D0 * .45 && o.st < 2 && Math.abs(o.x - h.x) < o.R + D0 * .3 && o.z > h.z - o.R && o.z < h.z + D0 * .5 + o.R) tall = Math.max(tall, o.H); this.up = (this.up || 0) + (Math.max(0, tall * 1.5 - D0) - (this.up || 0)) * Math.min(1, 1.6 * dt); const D = this.D = D0 + this.up, s = this.shake * this.shake * .5 * (1 + this.camR * .3), zm = D0 / 14.87; if (!(Math.abs(zm / this.zm - 1) < .012)) { this.zm = zm; if (!this.P) for (const o of this.all) if (o.st < 2 && VIS[o.tier]) this.mat4(o); } const tx = h.x + (this.cfg.offX || 0) * D, tz = h.z + (this.cfg.offZ || 0) * D;
     this.cx = this.cx == null ? tx : this.cx + (tx - this.cx) * Math.min(1, 9 * dt); this.cz = this.cz == null ? tz : this.cz + (tz - this.cz) * Math.min(1, 9 * dt);
     c.position.set(this.cx + (Math.random() - .5) * s, D * 1.0, this.cz + D * .43 + (Math.random() - .5) * s); c.lookAt(this.cx, 0, this.cz); this.flush();
     if (this.ev.dim != null) { const k = 1 - this.ev.dim * .84; this.hemi.intensity = (this.dark ? .22 : 1.7) * k; this.sun.intensity = (this.dark ? .05 : 1.75) * k; }
