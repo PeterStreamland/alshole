@@ -62,12 +62,17 @@ export function buildGeo(str, lo = false, recolour) {
 }
 const geoCache = {};
 // Geometry scaled so the thing is as big as its tier says it is.
+// She looks down from above, so anything whose face is on its front is laid on its back, or all she'd ever see is its lid.
+const LIE = new Set(['microwave', 'washer', 'fridge', 'wardrobe', 'portaloo', 'phone', 'postbox', 'fruit', 'wetfloor', 'ladder', 'eye', 'time', 'wine', 'rocket', 'busstop']), TURN = { tent: -90 };
 export function objGeo(id) {
   if (geoCache[id]) return geoCache[id];
-  const o = OBJ[id], g = buildGeo(o[4], o[1] <= 2), b = g.boundingBox, op = o[5] || {};
+  const o = OBJ[id], g = buildGeo(o[4], o[1] <= 2); if (TURN[id]) g.rotateY(TURN[id] * D); if (LIE.has(id)) g.rotateX(-90 * D);
+  // measured from its true middle, or a hot tub with a step on one side counts as wider than it looks
+  g.computeBoundingBox(); const q = g.boundingBox; g.translate(-(q.max.x + q.min.x) / 2, LIE.has(id) ? -q.min.y : 0, -(q.max.z + q.min.z) / 2); g.computeBoundingBox();
+  const b = g.boundingBox, w = b.max.x - b.min.x, l = b.max.z - b.min.z, op = o[5] || {};
   const rx = Math.max(b.max.x, b.max.z), h = b.max.y, s = TIER_R[o[1]] * (op.v || 1) / Math.max(rx, h / 2.1);
   g.scale(s, s, s); g.computeBoundingBox();
-  g.userData = { R: rx * s, H: h * s, tier: o[1], fit: TIER_R[o[1]] * .92 };
+  g.userData = { R: rx * s, H: h * s, tier: o[1], fit: TIER_R[o[1]] * .92, long: o[1] <= 3 && Math.max(w, l) > 1.7 * Math.min(w, l) && h < 1.2 * Math.min(w, l) };   // long: a sausage reads the same from any side, so it can point anywhere
   return geoCache[id] = g;
 }
 

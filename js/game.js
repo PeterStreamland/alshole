@@ -9,6 +9,7 @@ const WATER = new Set(['wpool', 'hydrant', 'fireman', 'wbucket', 'spaceice']), S
 // The map is a set of square rings, one round the other. Each is bigger than the last and so is everything in it.
 const RS = [1, 1.7, 2.6, 4], RH = [1, 1.7, 2.8, 4.5], RQ = [1, .85, .95, 1], NMAX = 22;
 export const R0 = .78, STEP = 1.17;
+const VIS = [0, .85, .75, .45, .2];
 export const need = n => 11 * (Math.pow(1.52, n) - 1) / .52 + 10 * n;     // growth points needed for size n
 export const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, TAU = Math.PI * 2;
@@ -102,9 +103,9 @@ export class Game {
   cellFree(x, z, R) { const k = 3 * this.pl.s, P = 5 * this.pl.s; for (let i = Math.floor((x - R - P) / k); i <= (x + R + P) / k; i++) for (let j = Math.floor((z - R - P) / k); j <= (z + R + P) / k; j++) { const a = this.grid.get(i * 1000 + j); if (a) for (const b of a) if (Math.hypot(b[0] - x, b[1] - z) < b[2] + R) return false; } return true; }
   occupy(x, z, R) { const c = 3 * this.pl.s, k = Math.floor(x / c) * 1000 + Math.floor(z / c); (this.grid.get(k) || this.grid.set(k, []).get(k)).push([x, z, R]); }
   // further out she's bigger and further away, so the little things are drawn bigger too, or she'd never see what they were
-  fat(id) { return this.pl.inner && OBJ[id][1] <= 2 ? 1.45 : 1; }
+  fat(id) { const t = OBJ[id][1]; return t > 2 ? 1 : (this.pl.inner ? 1.45 : 1) * (t < 2 ? 1.2 : 1); }
   mk(id, x, y, z, ry, sup) {
-    const g = objGeo(id).userData, op = OBJ[id][5] || {}, s = this.pl.s * (SPECIAL.has(id) ? 1 : (this.tw.objScale || 1) * this.fat(id)), P = Math.pow(this.pl.s, 1.5), mv = op.mv || (this.tw.lively && this.rnd() < .3 ? .9 : 0);
+    const g = objGeo(id).userData; if (!g.long) ry = Math.sin(ry) * .3; const op = OBJ[id][5] || {}, s = this.pl.s * (SPECIAL.has(id) ? 1 : (this.tw.objScale || 1) * this.fat(id)), P = Math.pow(this.pl.s, 1.5), mv = op.mv || (this.tw.lively && this.rnd() < .3 ? .9 : 0);
     const o = { id, tier: g.tier, R: g.R * s, H: g.H * s, fit: g.fit * s, s, x, y, z, ry, rx: 0, rz: 0, st: 0, vx: 0, vy: 0, vz: 0, sp: 0, sup: sup || null, mv: y > 0 ? 0 : mv * (1 + (this.pl.s - 1) * .6), dir: this.rnd() * TAU, bp: SPECIAL.has(id) ? 1 : PTS[g.tier], pts: SPECIAL.has(id) ? 1 : PTS[g.tier] * P, wat: WATER.has(id), spec: SPECIAL.has(id), bob: id === 'treat' || id === 'mystery' || id === 'butter', born: 0 };
     this.objs.push(o); return o;
   }
@@ -140,7 +141,7 @@ export class Game {
     const { s, inner, ok } = this.pl, H = this.pl.H - 1.2 * s, os = (this.tw.objScale || 1) * s, free = (x, z, R) => Math.abs(x) < H - R && Math.abs(z) < H - R && (inner ? Math.max(Math.abs(x), Math.abs(z)) > inner + R : Math.hypot(x, z) > 1.5 + R) && this.cellFree(x, z, R);
     const put = (id, x, z, R) => { if (n <= 0 || !free(x, z, R * .9)) return; n--; this.mk(id, x, 0, z, rnd() * TAU).bit = 1; this.occupy(x, z, R); };
     for (let go = 0; n > 0 && go < 300; go++) {
-      const id = ids[go % ids.length], R = objGeo(id).userData.R * os * this.fat(id), g = R * 2.35, a = rnd() * TAU, ca = Math.cos(a), sa = Math.sin(a), k = rnd() * 4 | 0; let x = 0, z = 0; for (let t = 0; t < 12; t++) { x = (rnd() * 2 - 1) * H; z = (rnd() * 2 - 1) * H; if (ok(x, z) && free(x, z, R)) break; } const at = (u, v) => put(id, x + u * ca - v * sa, z + u * sa + v * ca, R);
+      const id = ids[go % ids.length], R = objGeo(id).userData.R * os * this.fat(id), g = R * 2.8, a = rnd() * TAU, ca = Math.cos(a), sa = Math.sin(a), k = rnd() * 4 | 0; let x = 0, z = 0; for (let t = 0; t < 12; t++) { x = (rnd() * 2 - 1) * H; z = (rnd() * 2 - 1) * H; if (ok(x, z) && free(x, z, R)) break; } const at = (u, v) => put(id, x + u * ca - v * sa, z + u * sa + v * ca, R);
       if (k === 0) { const m = 3 + (rnd() * 3 | 0); for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) at((i - (m - 1) / 2) * g, (j - (m - 1) / 2) * g); }
       else if (k === 1) { const f = rnd() * 6, w = 1 + rnd() * 1.6; for (let i = 0; i < 16; i++) at((i - 8) * g, Math.sin(i * .45 + f) * w * g); }
       else if (k === 2) for (let i = 0; i < 18; i++) { const t = i / 18 * TAU, q = g * .2; at(q * 16 * Math.pow(Math.sin(t), 3), -q * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))); }
@@ -160,11 +161,11 @@ export class Game {
       for (let g = 0; g < 4000; g++) {
         const far = ri ? 1 : Math.hypot(q[0], q[1]) / H, top = far < .3 ? 1 : far < .5 ? 2 : far < .7 ? 3 : 4; let c = Object.keys(left).filter(id => left[id] > 0 && id !== last && OBJ[id][1] <= top); if (!c.length) c = Object.keys(left).filter(id => left[id] > 0 && (id !== last || !ri)); if (!c.length) { c = Object.keys(left).filter(id => left[id] > 0); if (!c.length) break; }
         let w = 0; for (const id of c) w += left[id]; let r = rnd() * w, id = c[0]; for (const x of c) { r -= left[x]; if (r <= 0) { id = x; break; } } last = id;
-        const o = objGeo(id).userData, t = o.tier, R = o.R * os * this.fat(id), gap = R * (t < 2 ? 2.5 : 2.25), style = t < 3 ? rnd() * 5 | 0 : 0, m = Math.min(left[id], isBit.has(id) ? 14 + (rnd() * 10 | 0) : [0, 11, 9, 7, 4][t] + (rnd() * 5 | 0)), wide = style === 1 || style === 2 ? 2 : style === 3 && isBit.has(id) ? 3 : 1; let end = false;
+        const o = objGeo(id).userData, t = o.tier, R = o.R * os * this.fat(id), gap = R * (t < 2 ? 3 : t < 3 ? 2.7 : 2.3), style = t < 3 ? rnd() * 5 | 0 : 0, m = Math.min(left[id], isBit.has(id) ? 14 + (rnd() * 10 | 0) : [0, 11, 9, 7, 4][t] + (rnd() * 5 | 0)), wide = style === 1 || style === 2 ? 2 : style === 3 && isBit.has(id) ? 3 : 1; let end = false;
         if (!step(R)) break;
         for (let k = 0, bad = 0; k < m && bad < 14;) {
           let hit = false; for (let j = 0; j < wide && k < m; j++) {
-            const v = style === 4 ? Math.sin(k * .8) * R * 1.3 : (j - (wide - 1) / 2) * R * 2.3, x = q[0] - Math.sin(q[2]) * v, z = q[1] + Math.cos(q[2]) * v; if (Math.max(Math.abs(x), Math.abs(z)) > H - R * .5 || (inner ? Math.max(Math.abs(x), Math.abs(z)) < inner + R : Math.hypot(x, z) < 1.6 + R) || !this.cellFree(x, z, R * .92)) continue;
+            const v = style === 4 ? Math.sin(k * .8) * R * 1.3 : (j - (wide - 1) / 2) * R * (t < 3 ? 2.8 : 2.3), x = q[0] - Math.sin(q[2]) * v, z = q[1] + Math.cos(q[2]) * v; if (Math.max(Math.abs(x), Math.abs(z)) > H - R * .5 || (inner ? Math.max(Math.abs(x), Math.abs(z)) < inner + R : Math.hypot(x, z) < 1.6 + R) || !this.cellFree(x, z, R * .92)) continue;
             const b = this.mk(id, x, 0, z, -q[2]); if (isBit.has(id)) b.bit = 1; this.occupy(x, z, R * .92); left[id]--; k++; hit = true;
             if (wide === 1 && t < 4 && style === 0 && t > 1 && k < m && left[id] > 0 && rnd() < .16) { const y = this.mk(id, x, b.H * .92, z, -q[2] + .3); y.sup = [b]; left[id]--; k++; }
           }
@@ -283,14 +284,16 @@ export class Game {
   unplug(h) { h.plug = 0; if (h.me && this.corkM.visible) { this.corkM.visible = false; this.puff(h.x, 1, h.z, 24, ['#d9a066', '#fff', '#ffe08a'], 7, .3 * h.r, 11); this.shake = .5; this.emit('unplug'); } }
   plug(h, s) { h.plug = Math.max(.6, s * (h.me ? 1 - this.st.block : 1)); }
   dirty() { for (const o of this.objs) o.d = 1; }
-  mat4(o) { const e = o.pop >= 1 ? 1 : o.pop <= 0 ? 0 : 1 + 2.7 * Math.pow(o.pop - 1, 3) + 1.7 * Math.pow(o.pop - 1, 2), s = o.s * (o.heat || 1) * e, by = o.bob && o.st === 0 ? (.35 + Math.sin(this.t * 4 + o.si) * .2) * o.s : 0; _q.setFromEuler(_e.set(o.rx, o.ry, o.rz)); if (o.tp) _q.premultiply(_q2.setFromAxisAngle(_ax.set(o.tx, 0, o.tz), o.tp)); _m.compose(_p.set(o.x, o.y + by, o.z), _q, _s.set(s, s, s)).toArray(o.m); o.sr = o.y < -.1 ? 0 : o.R * 1.3 * e / (1 + o.y * .12); }
+  // How much bigger than life the small stuff is drawn, so it stays easy to see as the camera pulls back. It's only looks: what fits, and how much she grows, never changes.
+  drawSize(o) { const p = VIS[o.tier] || 0; return p && this.zoom && !o.spec ? clamp(Math.pow(this.zoom / o.s, p), 1, 2.1) : 1; }
+  mat4(o) { if (o.st < 2) o.vs = this.drawSize(o); const vs = o.vs || 1, e = o.pop >= 1 ? 1 : o.pop <= 0 ? 0 : 1 + 2.7 * Math.pow(o.pop - 1, 3) + 1.7 * Math.pow(o.pop - 1, 2), s = o.s * (o.heat || 1) * e * vs, by = o.bob && o.st === 0 ? (.35 + Math.sin(this.t * 4 + o.si) * .2) * o.s : 0; _q.setFromEuler(_e.set(o.rx, o.ry, o.rz)); if (o.tp) _q.premultiply(_q2.setFromAxisAngle(_ax.set(o.tx, 0, o.tz), o.tp)); _m.compose(_p.set(o.x, (o.sup ? o.y * vs : o.y) + by, o.z), _q, _s.set(s, s, s)).toArray(o.m); o.sr = o.y < -.1 ? 0 : o.R * vs * 1.3 * e / (1 + o.y * .12); }
   // only what the camera can see goes to the graphics chip, so a map can be as big as it likes
   flush() {
     const c = this.stage.cam; c.updateMatrixWorld(); _fr.setFromProjectionMatrix(_m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); for (const k in this.types) this.types[k].n = 0; let sn = 0, fn = 0, hn = 0; const cf = this.cfg, want = !cf.noArrow && !cf.demo && !this.over && !this.P && cf.want, near = c.position.y * .021, beat = 1 + Math.sin(this.t * 5) * .09, ha = this.halo.instanceMatrix.array, hc = this.halo.instanceColor.array; const sa = this.sh.instanceMatrix.array; this.drawn = 0;
     for (const o of this.all) {
-      if (o.st === 4 || o.pop <= 0) continue; _sph.center.set(o.x, o.y + o.H * .5, o.z); _sph.radius = o.R * 1.5 + o.H * .6; if (!_fr.intersectsSphere(_sph)) continue; const t = this.types[o.id]; if (t.c) { const i = t.n * 3; t.c[i] = 1; t.c[i + 1] = t.c[i + 2] = o.red ? .1 + Math.max(0, .9 - (this.t - o.red) * 6) : 1; if (o.red) t.c[i] = .88; } t.a.set(o.m, t.n++ * 16); this.drawn++;
+      if (o.st === 4 || o.pop <= 0) continue; _sph.center.set(o.x, o.y + o.H * .5, o.z); _sph.radius = (o.R * 1.5 + o.H * .6) * (o.vs || 1); if (!_fr.intersectsSphere(_sph)) continue; const t = this.types[o.id]; if (t.c) { const i = t.n * 3; t.c[i] = 1; t.c[i + 1] = t.c[i + 2] = o.red ? .1 + Math.max(0, .9 - (this.t - o.red) * 6) : 1; if (o.red) t.c[i] = .88; } t.a.set(o.m, t.n++ * 16); this.drawn++;
       if (o.sr) { const i = sn++ * 16; sa[i] = sa[i + 10] = o.sr; sa[i + 5] = sa[i + 15] = 1; sa[i + 12] = o.x + o.H * .1; sa[i + 13] = .03; sa[i + 14] = o.z - o.H * .08; }
-      if (want && o.st === 0 && hn < 500 && o.y < .5 * o.s) { const no = o.id === cf.ban; if (no || want(o)) { const i = hn * 16, r = Math.max(o.R * 1.38, near) * beat, k = hn++ * 3; ha.fill(0, i, i + 16); ha[i] = ha[i + 10] = r; ha[i + 5] = ha[i + 15] = 1; ha[i + 12] = o.tee ? o.gx : o.x; ha[i + 13] = .05; ha[i + 14] = o.tee ? o.gz : o.z; hc[k] = 1; hc[k + 1] = no ? .08 : 1; hc[k + 2] = no ? .12 : 1; } }
+      if (want && o.st === 0 && hn < 500 && o.y < .5 * o.s) { const no = o.id === cf.ban; if (no || want(o)) { const i = hn * 16, r = Math.max(o.R * (o.vs || 1) * 1.38, near) * beat, k = hn++ * 3; ha.fill(0, i, i + 16); ha[i] = ha[i + 10] = r; ha[i + 5] = ha[i + 15] = 1; ha[i + 12] = o.tee ? o.gx : o.x; ha[i + 13] = .05; ha[i + 14] = o.tee ? o.gz : o.z; hc[k] = 1; hc[k + 1] = no ? .08 : 1; hc[k + 2] = no ? .12 : 1; } }
       if (o.hot && this.fl && fn < 70) { const s = (o.R * .75 + .2 * o.s) * (1 + Math.sin(this.t * 13 + o.si) * .12); _m.compose(_p.set(o.x, o.y + o.H * .55, o.z), _q.setFromEuler(_e.set(0, this.t * 3 + o.si, Math.sin(this.t * 9 + o.si) * .12)), _s.set(s, s * (1.15 + Math.sin(this.t * 17 + o.si * 2) * .25), s)); this.fl.setMatrixAt(fn++, _m); }
     }
     const up = (m, n) => { m.count = n; m.visible = n > 0; const A = m.instanceMatrix; A.clearUpdateRanges(); A.addUpdateRange(0, n * 16); A.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }; for (const k in this.types) up(this.types[k].m, this.types[k].n); up(this.sh, sn); up(this.halo, hn); if (this.fl) up(this.fl, fn);
@@ -340,7 +343,7 @@ export class Game {
   }
   moveObjs(dt) {
     if (this.P) return this.movePaint(dt);
-    const g = 30 + this.me.r * 8, fitB = 1 + this.st.fit;
+    const g = 30 + this.me.r * 8, fitB = 1.06 + this.st.fit;   // a snug one will squeeze in
     const sK = h => h.cappy ? 1.1 : h.me && this.pow.suckp > 0 ? 1.7 + this.st.suck * .5 : 0;
     for (const o of this.objs) {
       if (o.st === 4) { if (o.back != null && (o.back -= dt) <= 0) this.respawn(o); continue; }
@@ -390,7 +393,7 @@ export class Game {
     }
   }
 // How far in from the rim the middle of a thing has to be before it goes. Little things go as soon as their middle is over the edge; a tight fit has to be lined up.
-  lip(o, h) { return o.fit * (.04 + .5 * Math.pow(Math.min(1, o.fit / h.r), 3) - (h.me ? Math.min(.35, this.st.suck * .3) : 0)); }
+  lip(o, h) { return o.fit * (.04 + .22 * Math.pow(Math.min(1, o.fit / h.r), 3) - (h.me ? Math.min(.35, this.st.suck * .3) : 0)); }
   // It has lost its footing: it tips over the rim and slides in. If the hole moves off again in time, it rocks back upright.
   tip(o, h) { const d = Math.hypot(o.x - h.x, o.z - h.z); if (o.tee) { o.x = o.gx; o.z = o.gz; } o.tee = 0; o.st = 2; o.h = h; o.done = 0; o.lean = 1; o.tv = 1.7; o.tp = Math.max(o.tp || 0, .01); o.gx = o.x; o.gz = o.z; o.rx = o.rz = 0; o.vx = o.vz = o.vy = 0; if (d > .01) { o.tx = -(o.z - h.z) / d; o.tz = (o.x - h.x) / d; } else { const a = Math.random() * TAU; o.tx = Math.cos(a); o.tz = Math.sin(a); } }
   // Part of it is over the hole but it can't go in, or not yet. That part sags, and the whole thing rocks on the edge like a badly parked car.
@@ -418,7 +421,10 @@ export class Game {
     const dx = o.x - h.x, dz = o.z - h.z, d = Math.hypot(dx, dz), lim = Math.max(0, h.r * .97 - o.fit * .78); if (d > lim && d > .01) { const k = Math.min(1, (o.y < -o.H * .4 ? 22 : 11) * dt) * (d - lim) / d; o.x -= dx * k; o.z -= dz * k; const v = (o.vx * dx + o.vz * dz) / d; if (v > 0) { o.vx -= dx / d * v * 1.4; o.vz -= dz / d * v * 1.4; o.tv *= -.6; } }
   }
   drop(o, h) { const a = Math.random() * TAU; o.st = 2; o.h = h; o.lean = 0; o.vy = Math.min(0, o.vy); o.vx = (o.vx || 0) * .3; o.vz = (o.vz || 0) * .3; if (!o.tp) { o.tp = .01; o.tx = Math.cos(a); o.tz = Math.sin(a); } o.tv = 1 + Math.random() * 2; o.done = 0; }
-  respawn(o) { let t = 0; const H = this.half - 2 - o.R; do { o.x = (Math.random() * 2 - 1) * H; o.z = (Math.random() * 2 - 1) * H; } while (t++ < 25 && (this.holes.some(h => Math.hypot(h.x - o.x, h.z - o.z) < h.r + o.R + 5) || (o.tier > 3 && this.objs.some(p => p !== o && p.st === 0 && p.tier > 3 && Math.hypot(p.x - o.x, p.z - o.z) < p.R + o.R)))); Object.assign(o, { y: 0, st: 0, vx: 0, vy: 0, vz: 0, rx: 0, rz: 0, pop: 0, sup: null, back: null, bag: 0, heat: 1, done: 0, d: 1 }); }
+  // is this bit of floor on screen, give or take m?
+  seen(x, z, m) { const h = this.me, D = (10.5 + h.r * 5.6) * 1.1 + (this.up || 0), dx = Math.abs(x - (this.cx ?? h.x)), dz = z - (this.cz ?? h.z), asp = this.stage?.w ? this.stage.w / this.stage.h : 1.44; return dx < .52 * Math.max(asp, 1) * D + m && dz > -.56 * D - m && dz < .4 * D + m; }
+  // Refills turn up where she isn't looking. If she can see the whole floor there's nowhere to hide, so after a wait they drop in from above.
+  respawn(o) { let t = 0; const H = this.half - 2 - o.R, sky = (o.wait || 0) > 7; do { o.x = (Math.random() * 2 - 1) * H; o.z = (Math.random() * 2 - 1) * H; } while (t++ < 25 && ((!sky && this.seen(o.x, o.z, o.R * 2)) || this.holes.some(h => Math.hypot(h.x - o.x, h.z - o.z) < h.r + o.R + 5) || (o.tier > 3 && this.objs.some(p => p !== o && p.st === 0 && p.tier > 3 && Math.hypot(p.x - o.x, p.z - o.z) < p.R + o.R)))); if (!sky && this.seen(o.x, o.z, o.R * 2)) { o.back = 1 + Math.random(); o.wait = (o.wait || 0) + 1; return; } Object.assign(o, { y: 0, st: 0, vx: 0, vy: 0, vz: 0, rx: 0, rz: 0, pop: 1, sup: null, back: null, bag: 0, heat: 1, done: 0, d: 1 }); if (sky) Object.assign(o, { st: 1, y: 9 + this.me.r * 4, pop: .01 }); o.wait = 0; }
   wander(o, dt) {
     o.wt = (o.wt || 0) - dt; let sp = o.mv; const h = this.me, dx = o.x - h.x, dz = o.z - h.z, d = Math.hypot(dx, dz);
     if (d < h.r + 3.5 + o.R && o.fit < h.r * 1.2) { o.dir = Math.atan2(dz, dx) + Math.sin(this.t * 3 + o.si) * .5; sp *= 2.1 + h.r * .3; if (!o.scr) { o.scr = 1; this.emit('scream', o); } } else if (o.wt <= 0) { o.wt = 1.5 + Math.random() * 3; o.dir += (Math.random() - .5) * 2.4; }
@@ -579,7 +585,7 @@ export class Game {
   end(win, why) { if (this.over) return; this.over = true; if (this.P && !this.P.fin) { this.startPlug(win, why); return; } this.emit('end', win, why); }
   render(dt) {
     const h = this.me, c = this.stage.cam, asp = this.stage.w / this.stage.h; this.camR += (h.r - this.camR) * Math.min(1, 2.2 * dt); this.shake = Math.max(0, this.shake - dt * 1.8);
-    let tall = 0; const z = (this.cfg.demo ? 1.25 : 1) * (asp < 1 ? 1.32 : asp < 1.4 ? 1.1 : 1), D0 = (10.5 + this.camR * 5.6) * z; if (!this.cfg.demo) for (const o of this.all) if (o.H > D0 * .45 && o.st < 2 && Math.abs(o.x - h.x) < o.R + D0 * .3 && o.z > h.z - o.R && o.z < h.z + D0 * .5 + o.R) tall = Math.max(tall, o.H); this.up = (this.up || 0) + (Math.max(0, tall * 1.5 - D0) - (this.up || 0)) * Math.min(1, 1.6 * dt); const D = D0 + this.up, s = this.shake * this.shake * .5 * (1 + this.camR * .3), tx = h.x + (this.cfg.offX || 0) * D, tz = h.z + (this.cfg.offZ || 0) * D;
+    let tall = 0; const z = (this.cfg.demo ? 1.25 : 1) * (asp < 1 ? 1.32 : asp < 1.4 ? 1.1 : 1), D0 = (10.5 + this.camR * 5.6) * z; if (!this.cfg.demo) for (const o of this.all) if (o.H > D0 * .45 && o.st < 2 && Math.abs(o.x - h.x) < o.R + D0 * .3 && o.z > h.z - o.R && o.z < h.z + D0 * .5 + o.R) tall = Math.max(tall, o.H); this.up = (this.up || 0) + (Math.max(0, tall * 1.5 - D0) - (this.up || 0)) * Math.min(1, 1.6 * dt); const D = D0 + this.up, s = this.shake * this.shake * .5 * (1 + this.camR * .3), zm = D0 / 14.87; if (!(Math.abs(zm / this.zoom - 1) < .012)) { this.zoom = zm; if (!this.P) for (const o of this.all) if (o.st < 2 && VIS[o.tier]) this.mat4(o); } const tx = h.x + (this.cfg.offX || 0) * D, tz = h.z + (this.cfg.offZ || 0) * D;
     this.cx = this.cx == null ? tx : this.cx + (tx - this.cx) * Math.min(1, 9 * dt); this.cz = this.cz == null ? tz : this.cz + (tz - this.cz) * Math.min(1, 9 * dt);
     c.position.set(this.cx + (Math.random() - .5) * s, D * 1.0, this.cz + D * .43 + (Math.random() - .5) * s); c.lookAt(this.cx, 0, this.cz); this.flush();
     if (this.ev.dim != null) { const k = 1 - this.ev.dim * .84; this.hemi.intensity = (this.dark ? .22 : 1.7) * k; this.sun.intensity = (this.dark ? .05 : 1.75) * k; }
