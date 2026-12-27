@@ -23,9 +23,12 @@ export class Stage {     // renderer shared by every round
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     this.cam = new THREE.PerspectiveCamera(42, 1, .8, 900);
-    this.resize(); addEventListener('resize', () => this.resize());
+    this.resize(); addEventListener('resize', () => this.resize()); if (window.ResizeObserver) new ResizeObserver(() => this.resize()).observe(canvas);
   }
-  resize() { const w = innerWidth, h = innerHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.w = w; this.h = h; this.phone = w < 600 || h < 500; document.body.classList.toggle('phone', this.phone); }     // no iPad is ever that small, whichever way up
+  resize() {
+    // Phones hide a slice of the page behind their own bars. h is what she can see, H is right to the bottom edge: draw all of it, but keep the hole in the middle of what she can see.
+    const w = innerWidth, h = innerHeight, H = Math.max(h, this.r.domElement.clientHeight || 0); this.r.setSize(w, H, false); if (H > h) this.cam.setViewOffset(w, h, 0, 0, w, H); else this.cam.clearViewOffset(); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.w = w; this.h = h; this.H = H;
+    this.phone = w < 600 || h < 500; document.body.classList.toggle('phone', this.phone); }     // no iPad is ever that small, whichever way up
 }
 
 export class Game {
@@ -654,7 +657,7 @@ export class Game {
   }
   // each time she goes up a size, a ring bursts out of the rim
   pulseFx(dt) { const p = this.pulse, h = this.me; p.visible = p.t > 0; if (!p.visible) return; p.t -= dt * 1.5; const k = 1 - Math.max(0, p.t); p.position.set(h.x, .12, h.z); p.scale.setScalar(h.r * (1.1 + k * 1.5)); p.material.opacity = (1 - k) * .9; }
-  screen(x, y, z) { _p.set(x, y, z).project(this.stage.cam); return [(_p.x + 1) / 2 * this.stage.w, (1 - _p.y) / 2 * this.stage.h]; }
+  screen(x, y, z) { _p.set(x, y, z).project(this.stage.cam); return [(_p.x + 1) / 2 * this.stage.w, (1 - _p.y) / 2 * this.stage.H]; }
   rank() { return this.holes.filter(h => !h.cappy).sort((a, b) => b.pts - a.pts); }
   dispose() { this.scene.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.material?.map) o.material.map.dispose(); if (o.material) o.material.dispose(); if (o.geometry && !o.geometry.userData?.tier) o.geometry.dispose(); }); this.shT.dispose(); this.haT.dispose(); this.scene.background?.dispose?.(); }
 }

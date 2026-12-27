@@ -4,10 +4,12 @@
  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#0fa3b1;color:var(--ink);font:600 17px/1.4 Grandstander,'Comic Sans MS',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--under,var(--sea));color:var(--ink);font:600 17px/1.4 Grandstander,'Comic Sans MS',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#c{position:fixed;top:0;left:0;width:100%;height:100%;height:max(100%,100lvh);touch-action:none;display:block}
+/* off the home screen, iPhones report a page shorter than the phone */
+@media(display-mode:standalone),(display-mode:fullscreen){html{height:100vh}}
 h1,h2,h3,.ch{font-family:Chango,Grandstander,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
 p{margin:0}
 /* HUD */
@@ -166,3 +168,5 @@ body.flush #hud{background:radial-gradient(ellipse at center,#ff3b0000 35%,#ff3b
 .phone #got{gap:11px;padding:10px 14px 11px 11px;border-radius:17px}.phone #got .gi{width:52px;height:52px}
 .phone #combo{top:auto;bottom:25%;font-size:26px;-webkit-text-stroke-width:6px}
 @media(min-width:721px) and (max-width:900px){#clock b,#size span b{font-size:23px}#clock b{min-width:72px}#size{min-width:0}#clock,#size{padding-left:11px;padding-right:11px}#goal{width:228px}#top{grid-template-columns:auto 1fr auto}}
+/* and the same for anything that covers the whole screen */
+#screen.page,#load:not(.off){box-shadow:0 120px 0 var(--sea)}#modal:not(:empty){box-shadow:0 120px 0 #2b1233b8}
