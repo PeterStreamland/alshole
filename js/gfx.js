@@ -1,6 +1,7 @@
 // Drawing: turns the text models into meshes, paints the floors, builds holes and cats, makes thumbnails.
 import * as THREE from '../vendor/three.module.min.js';
 import { OBJ } from './objects.js';
+import { model } from './decor.js';
 export { THREE };
 
 export const TIER_R = [0, .36, .6, .95, 1.5, 2.3, 3.5, 5.2];
@@ -126,7 +127,12 @@ export function makeHole(rim) {
   grp.add(wall, floor); grp.userData = { ring, wall, floor, style };
   return grp;
 }
+// topiary and jewellery sit round the rim and grow with it
+const decoC = {}, decoM = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: 0x333333 });
+function decoGeo(kind, id) { const k = kind + id; if (!(k in decoC)) { const m = model(kind, id); if (m) { const g = buildGeo(m, true), o = g.userData.off; g.translate(-o[0], -o[1], -o[2]); g.userData.tier = 1; decoC[k] = g; } else decoC[k] = null; } return decoC[k]; }
+export function dress(grp, topi, jewel) { const d = grp.userData.deco = new THREE.Group(); for (const [k, id] of [['topi', topi], ['jewel', jewel]]) { const g = id && decoGeo(k, id); if (g) d.add(new THREE.Mesh(g, decoM.clone())); } grp.add(d); return grp; }
 export function sizeHole(grp, r, t) {
+  grp.userData.deco?.scale.setScalar(r);
   const { ring, wall, floor, style } = grp.userData, dep = r * 2.4 + 2;
   ring.scale.set(r, r, r); wall.scale.set(r, dep, r); floor.scale.set(r, 1, r); floor.position.y = -dep + .01;
   if (style === 'sparkle' || style === 'rainbow' || style === 'stripe') ring.rotation.y = t * .25;
@@ -212,6 +218,11 @@ export function makeCappy() {
 
 /* ---------- thumbnails ---------- */
 let tr, ts, tc; const tcache = {};
+export function decoThumb(topi, jewel, rim) {
+  const key = 'd*' + topi + jewel + rim[0]; if (tcache[key]) return tcache[key]; thumb('pea');
+  try { const g = dress(makeHole(rim), topi, jewel); sizeHole(g, 1, 0); g.userData.ring.children[0].visible = false; g.add(new THREE.Mesh(new THREE.RingGeometry(1, 2.5, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: jewel === 'none' ? 0xd9c9a8 : 0x2f6f8f }))); ts.add(g); tr.setSize(260, 260, false); tc.position.set(0, 9.9, 4.2); tc.lookAt(0, 0, -.12); tr.render(ts, tc); tcache[key] = tr.domElement.toDataURL(); tr.setSize(160, 160, false); ts.remove(g); g.traverse(o => { o.material?.dispose?.(); if (o.geometry && !o.geometry.userData.tier) o.geometry.dispose(); }); } catch { tcache[key] = ''; }
+  return tcache[key];
+}
 export function thumb(id, gold) {
   const key = id + (gold ? '*' : ''); if (tcache[key]) return tcache[key];
   try {

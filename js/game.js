@@ -1,5 +1,5 @@
 // The engine. One Game = one round. It knows nothing about menus: it shouts events and the UI listens.
-import { THREE, TIER_R, objGeo, buildGeo, clipHoles, holeU, makeHole, sizeHole, paintGround, skyTex, blobTex, makeCat, makeCappy } from './gfx.js';
+import { THREE, TIER_R, objGeo, buildGeo, clipHoles, holeU, makeHole, sizeHole, dress, paintGround, skyTex, blobTex, makeCat, makeCappy } from './gfx.js';
 import { OBJ } from './objects.js';
 import { RIMS } from './lines.js';
 
@@ -150,7 +150,7 @@ export class Game {
   }
   scatter(id, rnd) { const { s, inner } = this.pl, H = this.pl.H - 2 * s; for (let t = 0; t < 400; t++) { const x = (rnd() * 2 - 1) * H, z = (rnd() * 2 - 1) * H, R = objGeo(id).userData.R * s; if ((inner ? Math.max(Math.abs(x), Math.abs(z)) > inner + R : Math.hypot(x, z) > 5) && (t > 70 || this.cellFree(x, z, R))) { this.occupy(x, z, R); return this.mk(id, x, 0, z, rnd() * TAU); } } }
   addHole(h) {
-    const rim = h.rim || RIMS[0], g = makeHole(rim); this.scene.add(g);
+    const rim = h.rim || RIMS[0], g = makeHole(rim); if (h.me && this.cfg.deco) dress(g, ...this.cfg.deco); this.scene.add(g);
     Object.assign(h, { g, xp: 0, n: 0, pts: 0, r: R0, vx: 0, vz: 0, plug: 0, gulp: 0, dead: 0, dir: 0, rt: 0, tgt: null, by: null });
     if (h.me) h.r = this.rOf(h); this.holes.push(h); return h;
   }
