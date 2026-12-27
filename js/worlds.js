@@ -3,7 +3,7 @@
 // levels: [objective type, title]
 export const WORLDS = [
 { id:'kitchen', name:'The Kitchen', blurb:"Where it all began. Something slipped on the lino.", scale:4,
-  sky:['#ffd9a8','#ff9d6e'], ground:'tiles', c:['#f7ecd8','#7fc4bd'], edge:'#c76b4a', accent:'#e5383b',
+  sky:['#ffd9a8','#ff9d6e'], ground:'plain', c:['#9fd3cb','#9fd3cb'], edge:'#c76b4a', accent:'#e5383b',
   items:['pea','sprout','teabag','egg','sausage','crumpet','spoon','cucumber','rolling','mug','kettle','toaster','microwave','kbin','washer','fridge'],
   bits:['cheerio','penny','sweetcorn','cork1'],
   levels:[['collect','Just Popping Something In'],['size','Stretching Exercises'],['clear','Clean Out the Drawers'],['order','Starter, Main, Afters'],['combo','Fast Food'],['avoid','No Sprouts, You Know Why'],['seek','Have You Looked Properly?'],['ration','Quality, Not Quantity'],['exact','Say When'],['boss','Big Bertha the American Fridge']],

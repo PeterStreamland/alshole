@@ -53,23 +53,33 @@ export function sfx(n, x = 1) {
 }
 // Pub-piano oompah, made up as it goes along. Each world gets its own key and speed.
 const CH = [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14], [0, 4, 7]], SC = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16];
-// One <audio> element for every tune, because an iPad only lets an element play itself once a finger has started it. Its volume goes through the mixer, because an iPad ignores volume set on the element.
-let el, tunes, want = null, live = null, synthOn = false, args = [0, false], duckT; const blobs = new Map(), pos = {}, LEVEL = .5;
-const HUSH = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
-function startPlayer() { try { el = new Audio(); el.loop = true; el.preload = 'auto'; tunes = ac.createGain(); tunes.gain.value = LEVEL; ac.createMediaElementSource(el).connect(tunes).connect(master); el.src = HUSH; el.play().catch(() => {}); if (want) swap(want); } catch { el = null; if (want) synth(...args); } }
-function sync() { if (!el || !live) return; if (on.music && !document.hidden) { if (el.paused) el.play().catch(e => { if (e.name === 'NotSupportedError') { live = null; synth(...args); } }); } else el.pause(); }
-document.addEventListener('visibilitychange', () => sync());
+// Tunes are decoded and played through the same mixer as the noises. Not an <audio> element: an iPad stops those whenever it feels nobody is touching the screen.
+let tunes, src = null, buf = null, t0 = 0, want = null, live = null, synthOn = false, args = [0, false], duckT; const files = new Map(), pos = {}, LEVEL = .5;
+function startPlayer() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  tunes = ac.createGain(); tunes.gain.value = LEVEL; tunes.connect(master); ac.onstatechange = () => { if (ac.state !== 'running') setTimeout(kick, 250); }; setInterval(kick, 2000); if (want) swap(want);
+}
+// phone calls, Siri and the narrator can all knock the sound out: put it back
+function kick() { if (ac && !document.hidden && ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => {}); }
+const at = () => src ? (ac.currentTime - t0) % buf.duration : pos[live] || 0;
+function halt() { if (!src) return; pos[live] = at(); try { src.stop(); } catch {} src.disconnect(); src = null; }
+function sync() { if (!ac || !live || !buf) return; if (!on.music) return halt(); if (src) return; src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(tunes); const o = (pos[live] || 0) % buf.duration; t0 = ac.currentTime - o; src.start(0, o); }
+document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend().catch(() => {}); else kick(); });
 const fade = (v, s) => { const g = tunes.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); };
-async function fetchTune(k) { if (blobs.has(k)) return blobs.get(k); const r = await fetch(`music/${k}.mp3`); if (!r.ok) throw 0; const u = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'audio/mpeg' })); blobs.set(k, u); if (blobs.size > 5) for (const [x, y] of blobs) if (x !== k && x !== live && blobs.size > 5) { URL.revokeObjectURL(y); blobs.delete(x); } return u; }
+async function fetchTune(k) {
+  let f = files.get(k); if (!f) { const r = await fetch(`music/${k}.mp3`); if (!r.ok) throw 0; f = await r.arrayBuffer(); files.set(k, f); for (const x of files.keys()) if (files.size > 5 && x !== k) files.delete(x); }
+  // 32 kHz is plenty for a tuba and keeps the memory down
+  try { return await new OfflineAudioContext(2, 1, 32000).decodeAudioData(f.slice(0)); } catch { return await ac.decodeAudioData(f.slice(0)); }
+}
 async function swap(k) {
-  try { const u = await fetchTune(k); if (want !== k || live === k) return; if (live) { fade(0, .35); await new Promise(r => setTimeout(r, 370)); if (want !== k) return; pos[live] = el.currentTime; }
-    clearInterval(timer); synthOn = false; live = k; el.src = u; el.currentTime = pos[k] || 0; fade(LEVEL, .5); sync();
-  } catch { if (want === k) { if (live) el.pause(); live = null; synth(...args); } }
+  try { const b = await fetchTune(k); if (want !== k || live === k) return; if (src) { fade(0, .35); await new Promise(r => setTimeout(r, 370)); if (want !== k) { if (want === live) fade(LEVEL, .3); return; } }
+    halt(); clearInterval(timer); synthOn = false; live = k; buf = b; fade(LEVEL, .5); sync();
+  } catch { if (want === k) { halt(); live = buf = null; synth(...args); } }
 }
 // key is a file in music/. fresh starts it from the top, otherwise it picks up where it left off.
-export function playMusic(key, world = 0, calm = false, fresh = false) { args = [world, calm]; if (fresh) pos[key] = 0; if (want === key) return; want = key; if (el) swap(key); }
-export const nowPlaying = () => ({ want, live, playing: !!el && !el.paused, t: el?.currentTime || 0, synth: synthOn, gain: tunes?.gain.value });
-const duck = ms => { if (!live || !tunes) return; fade(LEVEL * .45, .15); clearTimeout(duckT); duckT = setTimeout(() => fade(LEVEL, .5), ms); };
+export function playMusic(key, world = 0, calm = false, fresh = false) { args = [world, calm]; if (fresh) pos[key] = 0; if (want === key) return; want = key; if (ac) swap(key); }
+export const nowPlaying = () => ({ want, live, playing: !!src && ac.state === 'running', t: src ? at() : 0, synth: synthOn, gain: tunes?.gain.value, ctx: ac?.state });
+const duck = ms => { if (!live || !tunes) return; fade(LEVEL * .45, .15); clearTimeout(duckT); duckT = setTimeout(() => { fade(LEVEL, .5); kick(); }, ms); };
 function synth(world = 0, calm = false) {
   synthOn = true; clearInterval(timer); tune = world; step = 0; let mel = 4, r = world * 7 + 3; const rnd = () => (r = (r * 16807 + 11) % 2147483647) / 2147483647, root = 130.8 * Math.pow(2, ((world * 5) % 12 - 4) / 12), minor = world >= 10; let phrase = [];
   const ms = calm ? 260 : 172 - (world % 4) * 8;

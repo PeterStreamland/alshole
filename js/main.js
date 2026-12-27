@@ -361,7 +361,7 @@ function pause() { if (!playing || game.over || $('#modal').firstChild) return; 
 let pid = null, ox = 0, oy = 0; const keys = {};
 function stick(on, x, y) { const s = $('#stick'); if (!on) { pid = null; s.hidden = true; if (game) game.input = { x: 0, y: 0 }; } else { s.hidden = false; s.style.left = x + 'px'; s.style.top = y + 'px'; s.firstChild.style.transform = ''; } }
 function controls() {
-  const c = $('#c'); addEventListener('pointerdown', unlock, { capture: true });
+  const c = $('#c'); for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, unlock, { capture: true, passive: true });
   c.addEventListener('pointerdown', e => { if (!playing || pid != null) return; pid = e.pointerId; ox = e.clientX; oy = e.clientY; try { c.setPointerCapture(pid); } catch {} stick(true, ox, oy); });
   c.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; let dx = e.clientX - ox, dy = e.clientY - oy; const m = Math.hypot(dx, dy), R = 62; if (m > R) { ox += dx * (1 - R / m); oy += dy * (1 - R / m); dx *= R / m; dy *= R / m; const s = $('#stick'); s.style.left = ox + 'px'; s.style.top = oy + 'px'; } $('#stick').firstChild.style.transform = `translate(${dx * .7}px,${dy * .7}px)`; const k = Math.min(1, m / (R * .8)); game.input = m < 5 ? { x: 0, y: 0 } : { x: dx / Math.min(m, R) * k, y: dy / Math.min(m, R) * k }; });
   const up = e => { if (e.pointerId === pid) stick(false); }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('lostpointercapture', up);

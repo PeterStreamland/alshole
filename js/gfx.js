@@ -189,6 +189,12 @@ export function blobTex() {
   return new THREE.CanvasTexture(c);
 }
 
+export function haloTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 8, 64, 64, 63);
+  q.addColorStop(0, 'rgba(255,214,10,.85)'); q.addColorStop(.6, 'rgba(255,196,0,.8)'); q.addColorStop(1, 'rgba(255,170,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128);
+  g.lineWidth = 7; g.strokeStyle = '#fff'; g.beginPath(); g.arc(64, 64, 47, 0, 7); g.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
 /* ---------- cats ---------- */
 export const COATS = { tuxedo: ['23252d', 'fff', '7d4'], ginger: ['e88b32', 'ffe3c2', 'fc3'], tabby: ['8a7558', 'd9c7a5', 'ad5'], black: ['1d1d22', '2a2a31', 'fd3'], white: ['f7f5f0', 'fff', '6bf'], grey: ['8b93a0', 'c9ced6', 'fc6'], tortie: ['4a3428', 'e0903f', 'bd5'] };
 export function makeCat(coat) {
