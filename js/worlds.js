@@ -70,19 +70,19 @@ export const WORLDS = [
   boss:'mesa', bossName:'The Last Bit of Canyon', bossSays:"Six million years to make that hole. You did yours in a fortnight."},
 { id:'space', name:'Outer Space', blurb:"In space, no one can hear you queef.", scale:1.2e8,
   sky:['#2a1a4a','#0d0a24'], ground:'space', c:['#2c2358','#3b2f73'], edge:'#6a4bb0', accent:'#ffd23f',
-  items:['sputnik','asteroid','meteor','satellite','ufo','astronaut','rocket','station','moon','mars','venus','uranus','saturn','jupiter','sun'],
+  items:['sputnik','asteroid','meteor','quasimoon','satellite','ufo','astronaut','rocket','station','moon','mars','venus','uranus','saturn','jupiter','sun'],
   bits:['moonrock','spacebolt','alien','tang'],
   levels:[['collect','Zero G-String'],['clear','Tidy Up the Orbit'],['herd','They Came to Probe'],['size','Event Horizon'],['order','Alignment of the Planets'],['avoid','Mind the Haemorrhoids'],['rival','An Actual Black Hole'],['quick','Lift Off'],['combo','Meteor Shower'],['boss','Where the Sun Don\'t Shine']],
   boss:'sun', bossName:'The Actual Sun', bossSays:"Nobody has ever put it where it doesn't shine. Until now."},
 { id:'galaxy', name:'The Milky Way', blurb:"Solar systems by the handful. She's stopped chewing.", scale:4e17,
   sky:['#41206b','#120a2e'], ground:'space', c:['#3a1f5c','#5b2a86'], edge:'#c2417c', accent:'#5cf2ff',
-  items:['pluto','exo','probe','comet','dwarfstar','binary','solarsys','pulsar','nebula','redgiant','supernova','blackhole','cluster','sagittarius'],
+  items:['pluto','exo','probe','comet','gasgiant','lavaworld','iceworld','dwarfstar','binary','solarsys','pulsar','nebula','redgiant','supernova','blackhole','cluster','sagittarius'],
   bits:['stardust','moonlet','icelump','goldrec'],
   levels:[['collect','Three Solar Systems and a Diet Coke'],['size','Gravitational Pull'],['clear','Lights Out Across the Galaxy'],['order','Small Bang Theory'],['combo','Eating the Zodiac'],['rival','Hole vs Black Hole'],['avoid','Leave Pluto Alone, He\'s Trying'],['dark','Someone Swallowed the Sun'],['quick','Light Speed Quickie'],['boss','The Other Hole']],
   boss:'sagittarius', bossName:'The Other Hole', bossSays:"Four million suns wide. Been undisputed for thirteen billion years. Until some woman from Skegness way turned up."},
 { id:'universe', name:'Absolutely Everything', blurb:"Galaxies. Time. The lot. There is no more after this.", scale:4e22,
   sky:['#1b1040','#000000'], ground:'space', c:['#140a30','#2a1260'], edge:'#ff4f8b', accent:'#ff4f8b',
-  items:['quasar','dwarfgal','darkmatter','spiral','elliptical','milkyway','andromeda','gcluster','void','greatwall','spacetime','time','bigbang'],
+  items:['quasar','dwarfgal','darkmatter','cosmicstr','multiverse','wormhole','spiral','elliptical','milkyway','andromeda','gcluster','void','greatwall','spacetime','time','bigbang'],
   bits:['atom','babystar','oddsock','biro'],
   levels:[['collect','Galaxies, Assorted, One Bag'],['clear','Dark Matter, Dirty Matter'],['size','Bigger Than God\'s'],['order','History of Everything, Quickly'],['combo','A Billion Light Years in Three Minutes'],['ration','Last Orders for Reality'],['exact','Leave a Bit for Other People'],['avoid','Dark Matter Gives You Wind'],['dark','She\'s Had All the Stars'],['boss','AL\'S HOLE CONSUMES THE UNIVERSE']],
   boss:'universe', bossName:'THE UNIVERSE', bossSays:"This is it. Everything. Every star, every sock, every Greggs. It's never been swallowed before. It's nervous."},
@@ -136,3 +136,26 @@ export const PAINT = [
   { id:'cricket', name:'Lower Clenching Cricket Club', blurb:"They wear white. They stop for tea. They have not planned for you.", scale:22, sky:['#c9f0ff','#8ad3ee'], ground:'grass', c:['#a6dc78','#97d067'], edge:'#8a5a34', accent:'#ffffff', items:['napkin','egg','wtrainers','loorolls','teddy','cricketer','sheep','usher','washline','duvet','marquee','wrolls'] },
   { id:'ski', name:"Val d'Ooze", blurb:"Fresh powder. Not for long.", scale:26, sky:['#dff4ff','#9fd4f5'], ground:'snow', c:['#ffffff','#eef6ff'], edge:'#b9d6ea', accent:'#38bdf8', items:['snowball','napkin','wtrainers','teddy','snowman','skier','sheep','swan','duvet','washline','igloo','marquee'] },
 ];
+
+// Each place is split into themed sets, and an area only ever holds one of them, so she isn't faced with a jumble sale.
+// [what it's called, the things, the little bits]. The string says which set each of the ten levels opens with.
+const SETS = {
+  kitchen: ['ABCBABACAA', ['the breakfast table', 'teabag egg sausage crumpet mug toaster microwave fridge', 'cheerio strawb'], ['the Sunday roast', 'pea sprout carrot spoon cucumber rolling turkey kettle kbin washer', 'sweetcorn cork1'], ['the big shop', 'beans lemon baguette milk loorolls melons trolley freezer aisle', 'penny babybel']],
+  garden: ['AABABBBABA', ['the vegetable patch', 'bulb radish carrot trowel pot wcan wellies hose barrow shed', 'snail ladybird'], ['the garden party', 'conker scone sausage sponge gnome beachball flamingo barbecue hottub', 'strawb acorn']],
+  pub: ['AAABBBABAA', ['happy hour', 'beermat scratch pint pegg wine stool keg regular ptable bar', 'peanut olive'], ['games night', 'dart ticket crisps kebab tombola morris fruit pool', 'jenga btop']],
+  diy: ['AABABABABA', ['the tool aisle', 'screw nut hammer tape paint drill toolbox ladder wood wardrobe', 'rawl battery'], ['the bathroom showroom', 'washerm caulk loorolls plunger toilet portaloo bath washer hottub', 'knob hinge']],
+  street: ['BABAABBABB', ['the roadworks', 'coffee gum cone parcel bollard wheelie warden smart van', 'fagend pcoin'], ['the big night out', 'chip ticket kebab pint postbox wine phone busstop bus kshop', 'pigeon receipt']],
+  market: ['BAABBABABB', ['the fresh aisle', 'lemon kiwi milk baguette melons turkey trolley selfco freezer aisle', 'grape babybel'], ['the stockroom', 'beans teabag loorolls parcel wetfloor manager kbin van lorry', 'sticker sprhoop']],
+  seaside: ['AABBABABAA', ['the beach', 'whelk pebble bucket beachball rring deckchair parasol lifeguard bhut pedalo lighthouse', 'shell starf'], ['the pier', 'rock chip flake fishchips tombola flamingo fruit icevan skelter', 'flipflop cockle']],
+  fete: ['AAAABBAABA', ['the tea tent', 'jamtart scone sponge chutney marrow mug vicar cakestall teatent church', 'cherry rosette'], ['the village green', 'ticket conker coconut pot tombola wellies morris hay barrow tractor', 'butterf wasp']],
+  site: ['AABABABABA', ['the building works', 'brick bolt level cone drainpipe cement jack builder mixer digger crane', 'nail earplug'], ['the tea break', 'bacon teabag flask hardhat mug wheelie portaloo skip van', 'tbag sarnie']],
+  london: ['ABABABAABA', ['the sightseeing tour', 'tourist pbox statue column needle eye gherkin bigben', 'beefeater scooter'], ['the posh end of town', 'cab lbus ltree terrace theatre bridge', 'poshdog oyster']],
+  canyon: ['ABAABABABA', ['the desert', 'cactus skull ranger boulder watert arch mesa', 'prickly lizard'], ['the open road', 'tumble tent pickup rv motel diner donkeyrig', 'horsesh sheriffb']],
+  space: ['BBBAAAABAA', ['the planets', 'asteroid meteor comet pulsar quasimoon moon venus uranus saturn jupiter sun', 'moonrock icelump'], ['the space junk', 'sputnik satellite astronaut ufo rocket station mars', 'spacebolt alien tang']],
+  galaxy: ['BAAABABABA', ['the stars', 'exo dwarfstar binary nebula redgiant supernova cluster', 'stardust babystar'], ['the far-off worlds', 'pluto probe gasgiant lavaworld solarsys iceworld blackhole sagittarius', 'moonlet goldrec']],
+  universe: ['ABABABABAA', ['all the galaxies', 'quasar dwarfgal spiral elliptical milkyway andromeda gcluster greatwall bigbang', 'atom babystar'], ['all the nothing', 'darkmatter cosmicstr multiverse wormhole void spacetime time', 'oddsock biro']],
+};
+for (const k in SETS) SETS[k] = { pick: [...SETS[k][0]].map(c => 'ABC'.indexOf(c)), sets: SETS[k].slice(1).map(([place, i, b]) => ({ place, items: i.split(' '), bits: b.split(' ') })) };
+export const opens = (w, sub) => SETS[w.id].pick[sub], nSets = w => SETS[w.id].sets.length;
+// A list of [place, set number] becomes the areas of a level. Nothing turns up in two of them.
+export function areas(list) { const seen = new Set(); return list.map(([w, k]) => { const s = SETS[w.id].sets[k % SETS[w.id].sets.length], f = i => !seen.has(i), a = { ...w, place: s.place, items: s.items.filter(f), bits: s.bits.filter(f) }; for (const i of [...s.items, ...s.bits]) seen.add(i); return a; }); }

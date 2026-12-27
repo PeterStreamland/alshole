@@ -57,9 +57,10 @@ export class Game {
     for (let ri = 0; ri < nr; ri++) {
       const rw = ws[ri], s = RS[ri], qq = q * RQ[ri], list = [], byT = {}; this.objs = []; for (const id of rw.items) (byT[OBJ[id][1]] ??= []).push(id);
       const top = c.maxT?.[ri] || 7, bits = c.paint ? [] : rw.bits || [];
-      for (let t = 7; t >= 1; t--) {
-        const ids = byT[t] || []; if (!ids.length || t > top) continue; const T0 = ri && t < 3 ? .6 : 1;
-        const n = Math.max(t === 7 && qq < .7 ? 2 : ids.length, Math.round(BASE_N[t] * qq * T0)); let b = 0; for (let i = 0; i < n; i++) { let id = ids[i % ids.length]; if (id === c.ban && ++b % 5 > 1) id = ids[(i + 1) % ids.length]; list.push(id); }
+      // gap: if this set has nothing of a size, she gets more of the next size down
+      let gap = 0; for (let t = 7; t >= 1; t--) {
+        const ids = byT[t] || []; if (t > top) continue; if (!ids.length) { if (t < 5) gap += BASE_N[t] * qq; continue; } const T0 = ri && t < 3 ? .6 : 1;
+        const n = Math.max(t === 7 && qq < .7 ? 2 : ids.length, Math.round(BASE_N[t] * qq * T0 + gap)); gap = 0; let b = 0; for (let i = 0; i < n; i++) { let id = ids[i % ids.length]; if (id === c.ban && ++b % 5 > 1) id = ids[(i + 1) % ids.length]; list.push(id); }
       }
       this.grid = new Map(); const lay = c.L === 0 && !ri ? 'scatter' : lays[ri]; this.lays.push(lay); this.pl = { s, H: this.halfs[ri], inner: ri ? this.halfs[ri - 1] + .6 * s : 0, ok: this.layout(lay, this.halfs[ri], s, rnd) };
       // big things and people first, then everything else in trails that wind between them
@@ -196,10 +197,10 @@ export class Game {
   }
   // Things from the smaller bits she's already done, at the size they were then. What wouldn't fit before is now a crumb.
   leftovers(ri, ws, qq, rnd) {
-    const pl = this.pl, H = pl.H - 2 * pl.s, os = this.tw.objScale || 1;
+    const pl = this.pl, H = pl.H - 2 * pl.s, os = this.tw.objScale || 1, kind = {};
     for (let g = 0, G = Math.round(13 * qq); g < G; g++) {
-      const j = g % 3 ? ri - 1 : 0, s = RS[j], ids = ws[j].items.filter(i => { const t = OBJ[i][1]; return t >= 3 && t <= 6 && t <= (this.cfg.maxT?.[j] || 7) && !OBJ[i][5]?.mv && i !== this.cfg.ban; }); if (!ids.length) continue;
-      const id = ids[rnd() * ids.length | 0], R = objGeo(id).userData.R * s * os, a = rnd() * TAU, n = OBJ[id][1] > 4 ? 3 : 5, sp = R * 2.5;
+      const j = g % 3 ? ri - 1 : 0, s = RS[j], ids = ws[j].items.filter(i => { const t = OBJ[i][1]; return t >= 3 && t <= 6 && t <= (this.cfg.maxT?.[j] || 7) && !OBJ[i][5]?.mv && i !== this.cfg.ban; }); if (!ids.length) continue; kind[j] ??= [ids[rnd() * ids.length | 0], ids[rnd() * ids.length | 0]];
+      const id = kind[j][g & 1], R = objGeo(id).userData.R * s * os, a = rnd() * TAU, n = OBJ[id][1] > 4 ? 3 : 5, sp = R * 2.5;
       for (let t = 0; t < 30; t++) {
         const x = (rnd() * 2 - 1) * H, z = (rnd() * 2 - 1) * H, at = k => [x + Math.cos(a) * sp * k, z + Math.sin(a) * sp * k], P = Array.from({ length: n }, (_, k) => at(k));
         if (!P.every(([u, v]) => Math.abs(u) < H - R && Math.abs(v) < H - R && Math.max(Math.abs(u), Math.abs(v)) > pl.inner + R && this.cellFree(u, v, R))) continue;
@@ -213,6 +214,7 @@ export class Game {
     Object.assign(h, { g, xp: 0, n: 0, pts: 0, r: R0, vx: 0, vz: 0, plug: 0, gulp: 0, dead: 0, dir: 0, rt: 0, tgt: null, by: null });
     if (h.me) h.r = this.rOf(h); this.holes.push(h); return h;
   }
+  wideAt(n) { return R0 * Math.pow(STEP, n) * (1 + this.st.width) * (1 + this.st.wide); }     // her usual size, ignoring anything temporary
   rOf(h) { let r = R0 * Math.pow(STEP, h.n); if (h.me) r *= (1 + this.st.width) * (1 + this.st.wide) * (this.pow.wide > 0 ? 1.4 : 1) * (this.ev.tar > 0 ? .78 : 1) * (this.ev.pop > 0 ? 1 + Math.sin(this.ev.pop * 12) * .16 : 1); return r; }
   prog(h = this.me) { const a = need(h.n) * this.k, b = need(h.n + 1) * this.k; return clamp((h.xp - a) / (b - a), 0, 1); }
   addBoss(id) {
@@ -285,7 +287,7 @@ export class Game {
       if (this.tw.wind && h.me) { h.x += Math.sin(this.t * .5) * 1.5 * dt; h.z += Math.cos(this.t * .37) * 1.5 * dt; }
       const lim = this.half - h.r * .55 - .6; h.x = clamp(h.x + h.vx * dt, -lim, lim); h.z = clamp(h.z + h.vz * dt, -lim, lim);
       const R = this.rOf(h); h.r += (R - h.r) * Math.min(1, 7 * dt); h.gulp = Math.max(0, h.gulp - dt * 5); h.pop = Math.max(0, (h.pop || 0) - dt * 1.8); h.wob = Math.max(0, (h.wob || 0) - dt * 3);
-      if (h.plug > 0) { h.plug -= dt; if (h.plug <= 0) this.unplug(h); }
+      if (h.plug) { h.plug -= dt; if (h.plug <= 0) this.unplug(h); }     // a last wiggle can take it below nothing, and it still has to pop
       const vr = h.r * (1 + Math.sin(h.gulp * Math.PI) * .07 + Math.sin((h.pop || 0) * Math.PI) * .13); h.g.position.set(h.x + Math.sin(this.t * 40) * h.wob * .15, 0, h.z); sizeHole(h.g, vr, this.t); holeU.value[i++].set(h.x, h.z, vr);
       if (h.me && this.cfg.trail && Math.hypot(x, z) > .3 && Math.random() < dt * 26) { const a = Math.random() * TAU; this.puff(h.x + Math.cos(a) * h.r, .15, h.z + Math.sin(a) * h.r, 1, this.cfg.trail, .6, .16 * (1 + h.r), 1.6); }
     }
@@ -297,7 +299,7 @@ export class Game {
     }
   }
   revive(h) { h.dead = 0; h.xp *= .75; h.n = 0; while (h.xp >= need(h.n + 1) * this.k) h.n++; let t = 0; do { h.x = (Math.random() * 2 - 1) * this.half * .8; h.z = (Math.random() * 2 - 1) * this.half * .8; } while (t++ < 20 && this.holes.some(o => o !== h && !o.dead && Math.hypot(o.x - h.x, o.z - h.z) < o.r + 7)); h.r = .2; h.safe = this.t + 2.5; h.tgt = null; }
-  unplug(h) { h.plug = 0; if (h.me && this.corkM.visible) { this.corkM.visible = false; this.puff(h.x, 1, h.z, 24, ['#d9a066', '#fff', '#ffe08a'], 7, .3 * h.r, 11); this.shake = .5; this.emit('unplug'); } }
+  unplug(h) { h.plug = 0; if (h.me && this.corked) { this.corked = 0; this.corkUp = .001; this.puff(h.x, 1, h.z, 24, ['#d9a066', '#fff', '#ffe08a'], 7, .3 * h.r, 11); this.shake = .5; this.emit('unplug'); } }
   plug(h, s) { h.plug = Math.max(.6, s * (h.me ? 1 - this.st.block : 1)); }
   dirty() { for (const o of this.objs) o.d = 1; }
   // How much bigger than life the small stuff is drawn, so it stays easy to see as the camera pulls back. It's only looks: what fits, and how much she grows, never changes.
@@ -309,7 +311,7 @@ export class Game {
     for (const o of this.all) {
       if (o.st === 4 || o.pop <= 0) continue; _sph.center.set(o.x, o.y + o.H * .5, o.z); _sph.radius = (o.R * 1.5 + o.H * .6) * (o.vs || 1); if (!_fr.intersectsSphere(_sph)) continue; const t = this.types[o.id]; if (t.c) { const i = t.n * 3; t.c[i] = 1; t.c[i + 1] = t.c[i + 2] = o.red ? .1 + Math.max(0, .9 - (this.t - o.red) * 6) : 1; if (o.red) t.c[i] = .88; } t.a.set(o.m, t.n++ * 16); this.drawn++;
       if (o.sr) { const i = sn++ * 16; sa[i] = sa[i + 10] = o.sr; sa[i + 5] = sa[i + 15] = 1; sa[i + 12] = o.x + o.H * .1; sa[i + 13] = .03; sa[i + 14] = o.z - o.H * .08; }
-      if (want && o.st === 0 && hn < 500 && o.y < .5 * o.s) { const no = o.id === cf.ban; if (no || want(o)) { const i = hn * 16, r = Math.max(o.R * (o.vs || 1) * 1.38, near) * beat, k = hn++ * 3; ha.fill(0, i, i + 16); ha[i] = ha[i + 10] = r; ha[i + 5] = ha[i + 15] = 1; ha[i + 12] = o.tee ? o.gx : o.x; ha[i + 13] = .05; ha[i + 14] = o.tee ? o.gz : o.z; hc[k] = 1; hc[k + 1] = no ? .08 : 1; hc[k + 2] = no ? .12 : 1; } }
+      if ((want || o.snf) && o.st === 0 && hn < 500 && o.y < .5 * o.s) { const no = o.id === cf.ban; if (no || o.snf || want(o)) { const i = hn * 16, r = Math.max(o.R * (o.vs || 1) * 1.38, near) * beat, k = hn++ * 3; ha.fill(0, i, i + 16); ha[i] = ha[i + 10] = r; ha[i + 5] = ha[i + 15] = 1; ha[i + 12] = o.tee ? o.gx : o.x; ha[i + 13] = .05; ha[i + 14] = o.tee ? o.gz : o.z; hc[k] = 1; hc[k + 1] = no ? .08 : 1; hc[k + 2] = no ? .12 : 1; } }
       if (o.hot && this.fl && fn < 70) { const s = (o.R * .75 + .2 * o.s) * (1 + Math.sin(this.t * 13 + o.si) * .12); _m.compose(_p.set(o.x, o.y + o.H * .55, o.z), _q.setFromEuler(_e.set(0, this.t * 3 + o.si, Math.sin(this.t * 9 + o.si) * .12)), _s.set(s, s * (1.15 + Math.sin(this.t * 17 + o.si * 2) * .25), s)); this.fl.setMatrixAt(fn++, _m); }
     }
     const up = (m, n) => { m.count = n; m.visible = n > 0; const A = m.instanceMatrix; A.clearUpdateRanges(); A.addUpdateRange(0, n * 16); A.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }; for (const k in this.types) up(this.types[k].m, this.types[k].n); up(this.sh, sn); up(this.halo, hn); if (this.fl) up(this.fl, fn);
@@ -401,7 +403,7 @@ export class Game {
         if (!o.done && o.y < -o.H * .35) { o.done = 1; this.swallow(h, o); }
         if (o.st === 2 && o.y < -(h.r * 2.4 + 2 + o.H)) { o.st = 4; o.tp = 0; ch = 2; o.back = o.wat ? 5 : this.cfg.respawn && !o.spec && !o.bag ? 4 + Math.random() * 8 : null; }
       } else if (o.st === 3) {     // batted by a cat
-        ch = 1; o.ft += dt / .65; if (o.ft < 0) { o.y = 0; continue; } const h = this.me; o.x += (h.x - o.x) * Math.min(1, dt * 6); o.z += (h.z - o.z) * Math.min(1, dt * 6); o.y = Math.sin(Math.min(1, o.ft) * Math.PI) * (3 + h.r); o.rx += 9 * dt; if (o.ft >= 1) { if (o.fit <= h.r * fitB && !(h.plug > 0) && !h.dead) { this.drop(o, h); o.vy = -6; } else { o.y = 0; o.st = 0; o.rx = 0; } }
+        ch = 1; o.ft += dt / .65; if (o.ft < 0) { o.y = 0; continue; } const h = this.me; o.x += (h.x - o.x) * Math.min(1, dt * 6); o.z += (h.z - o.z) * Math.min(1, dt * 6); o.y = Math.sin(Math.min(1, o.ft) * Math.PI) * (3 + h.r); o.rx += 9 * dt; if (o.edge) { const e = h.r + o.R * 1.08 + .15, H = this.half - 1 - o.R, w = Math.min(1, dt * 9); o.x += (clamp(h.x + o.edge[0] * e, -H, H) - h.x) * w; o.z += (clamp(h.z + o.edge[1] * e, -H, H) - h.z) * w; if (o.ft >= 1) { o.edge = null; o.y = 0; o.st = 0; o.rx = o.rz = 0; this.shake = Math.min(.5, .1 * o.tier); this.puff(o.x, .2, o.z, 10, ['#d9c7a5', '#fff'], 4, .2 * o.R, 3); } } else if (o.ft >= 1) { if (o.fit <= h.r * fitB && !(h.plug > 0) && !h.dead) { this.drop(o, h); o.vy = -6; } else { o.y = 0; o.st = 0; o.rx = 0; } }
       }
       if (ch) {
         if (o.st !== 4) this.mat4(o);
@@ -449,14 +451,14 @@ export class Game {
   }
   // nothing left out there that fits, and something that does not: give her a size rather than leave her stuck. The boss is exempt, it has butter.
   unstick(dt) { this.ust = (this.ust || 0) - dt; if (this.ust > 0 || this.over || this.P) return; this.ust = 1.5; const h = this.me; if (h.dead || h.n >= NMAX || this.burn > 0) return; let big = 0; for (const o of this.objs) { if (o.id === 'cork' || o.id === this.cfg.ban) continue; if (o.st === 1 || o.st === 2 || o.st === 3) return; if (o.st) continue; if (o.fit <= h.r * (1 + this.st.fit) * .97) return; if (!o.spec) big++; } if (big || (this.boss && this.boss.got >= this.boss.need && !this.boss.can)) this.grow(h, Math.max(0, need(h.n + 1) * this.k - h.xp) + .01); }
-  grow(h, xp) { h.xp += xp * (h.me ? 1 + this.st.grow : 1); let up = 0; while (h.n < (h.cap ?? NMAX) && h.xp >= need(h.n + 1) * this.k) { h.n++; up++; } if (up && h.me) { h.pop = 1; this.pulse.t = 1; this.emit('grow', h.n); this.puff(h.x, .3, h.z, 22, ['#ffd23f', '#ff5fa2', '#fff', '#5cf2ff'], 5 + h.r * 2, .22 * h.r, 6); } }
+  grow(h, xp) { h.xp += xp * (h.me ? (1 + this.st.grow) * (this.rich || 1) : 1); let up = 0; while (h.n < (h.cap ?? NMAX) && h.xp >= need(h.n + 1) * this.k) { h.n++; up++; } if (up && h.me) { h.pop = 1; this.pulse.t = 1; this.emit('grow', h.n); this.puff(h.x, .3, h.z, 22, ['#ffd23f', '#ff5fa2', '#fff', '#5cf2ff'], 5 + h.r * 2, .22 * h.r, 6); } }
   bump(n = 1) { this.combo += n; this.comboT = 1.7 * (1 + this.st.combo); if (this.combo > this.n.best) this.n.best = this.combo; }
   swallow(h, o) {
     h.gulp = 1;
     if (h.cappy) { h.got++; if (h.ally) { o.st = 3; o.tp = 0; o.ft = 0; o.y = 0; } else { o.bag = 1; h.bag.push(o); } this.emit('cappyCount', h, o); return; }
     if (!h.me) { if (!o.spec) { const band = clamp((this.me.pts + 150) / (h.pts + 1) * (.55 + .5 * (h.skill || .7)), .2, 1.1); this.grow(h, o.pts * band); h.pts += Math.max(1, Math.round(o.bp * band)); } else o.back = 5; return; }
     this.idle = 0;
-    if (o.id === 'cork') { this.n.corks = (this.n.corks || 0) + 1; this.plug(h, 5); this.corkM.visible = true; this.emit('plug'); return; }
+    if (o.id === 'cork') { this.n.corks = (this.n.corks || 0) + 1; if (this.st.nocork) { this.emit('nocork'); return; } this.plug(h, 5); this.corked = h.plug; this.corkUp = 0; this.emit('plug'); return; }
     if (o.wat) { this.douse(o); o.back = 5; } else if (o.hot) this.ignite(o);
     let mul = 1; if (this.st.dbl && Math.random() < this.st.dbl) mul = 2;
     this.recent.push(o); if (this.recent.length > 40) this.recent.shift();
@@ -481,28 +483,52 @@ export class Game {
   moveCats(dt) {
     const h = this.me;
     for (const c of this.cats) {
-      if (this.ev.zoom > 0 && c.st !== 'plug') { this.zoom(c, dt); continue; }
-      const S = .9 * Math.pow(h.r / R0, .6), u = c.g.userData, d = Math.hypot(c.x - h.x, c.z - h.z), pal = c.lvl > 0; c.t -= dt; c.cd -= dt; let sit = c.st === 'sit' || c.st === 'plug', walk = 0;
+      if (this.ev.zoom > 0 && !c.job && c.st !== 'plug' && c.st !== 'nap') { this.zoom(c, dt); continue; }
+      const S = .9 * Math.pow(h.r / R0, .6), u = c.g.userData, d = Math.hypot(c.x - h.x, c.z - h.z), pal = c.lvl > 0; c.t -= dt; c.cd -= dt; let sit = c.st === 'sit' || c.st === 'plug' || c.st === 'nap', walk = 0;
       if (c.st === 'plug') { c.x = h.x; c.z = h.z; if (!(h.plug > 0)) { c.st = 'go'; c.t = 2.2; c.a = Math.random() * TAU; c.hop = 1; c.cd = 12 + Math.random() * 10; this.emit('catOff', c); } }
+      else if (c.st === 'nap' || c.job) { const w = this.catJob(c, dt, d, S); sit = !w; walk = w ? 1 : 0; }
       else if (c.st === 'go' || c.st === 'walk') {
         if (c.st === 'walk') c.a = Math.atan2(c.tz - c.z, c.tx - c.x); const sp = (c.st === 'go' ? 9 : 2.6) * (.6 + h.r * .35); c.x += Math.cos(c.a) * sp * dt; c.z += Math.sin(c.a) * sp * dt; walk = 1;
         if (c.t <= 0 || (c.st === 'walk' && Math.hypot(c.tx - c.x, c.tz - c.z) < .5)) { c.st = 'sit'; c.t = 3 + Math.random() * 4; if (Math.random() < .5 && d < 5 + h.r * 4) this.emit('catIdle', c); }
       } else if (c.t <= 0) { c.st = 'walk'; c.t = 6; const a = Math.random() * TAU, r = (3 + Math.random() * 5) * (1 + h.r * .5); c.tx = h.x + Math.cos(a) * r; c.tz = h.z + Math.sin(a) * r; }
       const H = this.half - 1; c.x = clamp(c.x, -H, H); c.z = clamp(c.z, -H, H);
-      if (c.st !== 'plug' && !this.over && !this.st.nocat && !this.cfg.demo && c.st !== 'go' && d < h.r * .75 && !(h.plug > 0) && !h.dead) {
+      if (c.st !== 'plug' && c.st !== 'nap' && !c.job && !this.over && !this.st.nocat && !this.cfg.demo && c.st !== 'go' && d < h.r * .75 && !(h.plug > 0) && !h.dead) {
         if (c.cd <= 0 && (!pal || Math.random() < .15)) { c.st = 'plug'; this.plug(h, 2.1); this.emit('catPlug', c); } else { c.st = 'go'; c.t = 1; c.hop = 1; c.a = Math.atan2(c.z - h.z, c.x - h.x); }
       }
-      if (pal && !this.over) { c.ab -= dt; if (c.ab <= 0) this.catHelp(c); }
       c.hop = Math.max(0, c.hop - dt * 1.7); const y = Math.sin(c.hop * Math.PI) * 2.2 * S + (c.st === 'plug' ? .1 : 0);
-      u.pose(sit, this.t + c.i * 2);
+      u.pose(sit, this.t + c.i * 2, c.st === 'nap');
       c.g.scale.setScalar(c.st === 'plug' ? h.r * .85 : S); c.g.position.set(c.x, y + (walk ? Math.abs(Math.sin(this.t * 11)) * .12 * S : 0), c.z); c.g.rotation.x = 0; c.g.rotation.y = sit ? Math.sin(this.t * .6 + c.t * 0) * .3 : Math.PI / 2 - c.a; c.g.rotation.z = walk ? Math.sin(this.t * 11) * .07 : 0;
     }
   }
-  catHelp(c) {
-    const h = this.me, near = this.objs.filter(o => o.st === 0 && !o.sup && o.id !== 'cork' && o.id !== this.cfg.ban && o.fit <= h.r * .95 && Math.hypot(o.x - h.x, o.z - h.z) < 16 + h.r * 3); if (!near.length || h.plug > 0 || h.dead) { c.ab = 2; return; }
-    if (c.i === 0) { near.sort((a, b) => b.pts - a.pts); near.slice(0, 1 + Math.floor(c.lvl / 2)).forEach(o => { o.st = 3; o.ft = 0; }); c.ab = 11 - c.lvl; this.emit('catHelp', c, 'bat'); }
-    else { const w = near.filter(o => this.cfg.want?.(o)), pick = (w.length ? w : near.filter(o => o.spec).concat(near)).slice(0, 1 + Math.floor(c.lvl / 3)); pick.forEach(o => { o.st = 3; o.ft = 0; }); c.ab = 13 - c.lvl; this.emit('catHelp', c, 'fetch'); }
-    c.hop = 1; c.st = 'sit'; c.t = 1.5;
+  // The cats only help when she asks, one job at a time, and then they need a lie down. Bribes buy shorter naps, not more help.
+  napFor(c) { return 66 - c.lvl * 6; }
+  callCat(i) {
+    const c = this.cats[i], h = this.me; if (!c?.lvl || c.st === 'nap' || c.st === 'plug' || c.job || this.over || h.dead) return false;
+    const ok = o => o.st === 0 && !o.sup && o.id !== 'cork' && o.id !== this.cfg.ban, dist = o => Math.hypot(o.x - h.x, o.z - h.z), top = (a, f) => a.reduce((m, o) => !m || f(o) > f(m) ? o : m, null); let o;
+    if (i === 0) { const near = this.objs.filter(o => ok(o) && !o.spec && dist(o) > h.r + o.R && dist(o) < 14 + h.r * 4), fits = near.filter(o => o.fit <= h.r); o = top(fits, o => o.pts) || top(near, o => -o.fit); }
+    else { const w = this.cfg.want, all = this.objs.filter(ok), l = w ? all.filter(o => w(o)) : []; o = top(l, o => -dist(o) * (o.fit > h.r ? 3 : 1)) || top(all.filter(o => o.id === 'mystery' || o.id === 'treat'), o => -dist(o)) || top(all.filter(o => o.fit <= h.r), o => o.pts / (4 + dist(o))); }
+    if (!o) { this.emit('catJob', c, 'none'); return false; }
+    c.job = o; c.st = i ? 'lead' : 'dash'; c.t = i ? 30 : 2; c.there = 0; if (i) o.snf = 1; this.emit('catJob', c, i ? 'lead' : 'dash'); return true;
+  }
+  catDone(c) { if (c.job) c.job.snf = 0; c.job = null; c.st = 'nap'; c.nap = this.napFor(c); }
+  // returns true while he's on the move
+  catJob(c, dt, d, S) {
+    const h = this.me, o = c.job, run = (x, z, sp) => { c.a = Math.atan2(z - c.z, x - c.x); const m = Math.min(sp * dt, Math.hypot(x - c.x, z - c.z)); c.x += Math.cos(c.a) * m; c.z += Math.sin(c.a) * m; };
+    if (c.st === 'nap') {
+      if (d < h.r + S) { const a = d > .01 ? Math.atan2(c.z - h.z, c.x - h.x) : 0; c.x = h.x + Math.cos(a) * (h.r + S); c.z = h.z + Math.sin(a) * (h.r + S); }     // shuffles over without waking up
+      if ((c.nap -= dt) > 0) return false; if (d > 8 + h.r * 5) { const a = Math.random() * TAU, r = camD(h.r) * .95; c.x = h.x + Math.cos(a) * r; c.z = h.z + Math.sin(a) * r; }
+      c.nap = 0; c.st = 'walk'; c.t = 6; c.tx = h.x + h.r * 2 + 2; c.tz = h.z + 2; c.cd = Math.max(c.cd, 6); this.emit('catJob', c, 'wake'); return false;
+    }
+    const gone = o.st >= 2 || !this.objs.includes(o);
+    if (c.st === 'dash') {
+      if (gone) { c.job = null; c.st = 'sit'; c.t = 1; if (!this.callCat(c.i)) c.t = 1; return false; }
+      run(o.x, o.z, 15 + h.r * 7); if (Math.hypot(o.x - c.x, o.z - c.z) > o.R + S * .7 && c.t > 0) return true;
+      const a = Math.atan2(o.z - h.z, o.x - h.x); o.edge = [Math.cos(a), Math.sin(a)]; o.st = 3; o.ft = 0; o.lean = 0; c.hop = 1; this.emit('catJob', c, o.fit <= h.r ? 'bat' : 'big'); this.catDone(c); return false;
+    }
+    if (gone || c.t <= 0) { this.emit('catJob', c, gone ? 'got' : 'bored'); this.catDone(c); return false; }
+    const R = o.R + S * .9, a = Math.atan2(c.z - o.z, c.x - o.x), x = o.x + Math.cos(a) * R, z = o.z + Math.sin(a) * R, far = Math.hypot(x - c.x, z - c.z);
+    if (far > .15) { if (!c.there && d > 5 + h.r * 3.2 && Math.hypot(o.x - c.x, o.z - c.z) < Math.hypot(o.x - h.x, o.z - h.z)) return false; run(x, z, (4.6 + h.r * 1.6) * 1.7); return true; }     // waits for her to catch up
+    if (!c.there) { c.there = 1; this.emit('catJob', c, 'there'); } return false;
   }
   movePicks(dt) {
     const h = this.me;
@@ -575,7 +601,19 @@ export class Game {
     u.pose(false, this.t * 5); c.g.scale.setScalar(S); c.g.position.set(c.x, Math.abs(Math.sin(this.t * 16)) * .7 * S, c.z); c.g.rotation.set(Math.sin(this.t * 32) * .2, Math.PI / 2 - c.a, 0); if (Math.random() < dt * 20) this.puff(c.x, .2, c.z, 1, ['#fff', '#d9c7a5'], 2, .3 * S, 2);
   }
   moveParts(dt) { this.ps.forEach((p, i) => { if (p.l <= 0) return; p.l -= dt * p.d; p.vy -= 11 * dt; p.x += p.vx * dt; p.y = Math.max(.05, p.y + p.vy * dt); p.z += p.vz * dt; if (p.l <= 0) this.pm.setMatrixAt(i, ZERO); else { const s = p.s * Math.min(1, p.l * 2); this.pm.setMatrixAt(i, _m.makeScale(s, s, s).setPosition(p.x, p.y, p.z)); } }); this.pm.instanceMatrix.needsUpdate = true; }
-  objective(dt) { if (this.over || this.cfg.demo) return; const r = this.cfg.check?.(this, dt); if (r === 'fail') this.end(false, 'fail'); else if (r) this.win('goal'); else if ((this.et = (this.et || 0) - dt) <= 0) { this.et = .5; if (this.cfg.mode === 'campaign' || this.cfg.mode === 'zen') { this.few = this.left(); this.strike(); if (!this.few && !this.cfg.goal.boss && !this.boss) this.win('empty'); } } }
+  objective(dt) { if (this.over || this.cfg.demo) return; const r = this.cfg.check?.(this, dt); if (r === 'fail') this.end(false, 'fail'); else if (r) this.win('goal'); else if ((this.et = (this.et || 0) - dt) <= 0) { this.et = .5; if (['campaign', 'zen', 'daily'].includes(this.cfg.mode)) { this.few = this.left(); this.roomy(); this.strike(); if (!this.few && !this.cfg.goal.boss && !this.boss) this.win('empty'); } } }
+  // Nothing comes back, so what's on the floor has to be enough to grow on. If it won't get her wide enough for the biggest thing left, each bit counts for more.
+  // And if there's nothing left that fits at all, she just has to breathe out and stretch.
+  roomy() {
+    const h = this.me; this.rich = 1; if (h.dead || h.cap || this.cfg.respawn) return; const l = this.objs.filter(o => o.st < 2 && !o.spec && o.id !== this.cfg.ban); if (!l.length && !this.boss) return;
+    const wants = f => { let n = h.n; while (n < NMAX && this.wideAt(n) < f) n++; return n; }, b = this.boss;
+    // Buttered the boss up but still too narrow for it? Then every crumb counts, and after fifteen seconds of it, or with no crumbs left, she stretches.
+    if (b) { if (b.got < b.need || !(b.fit > this.wideAt(h.n))) return; const n = wants(b.fit), short = need(n) * this.k - h.xp, crumbs = l.reduce((a, o) => a + (o.fit <= h.r ? o.pts : 0), 0); this.rich = clamp(short / (crumbs * .15 + 1), 2, 8); if (!crumbs || (b.wait = (b.wait || 0) + 1) > 30) { b.wait = 0; this.emit('stretch', n); this.grow(h, need(n) * this.k - h.xp + .01); } return; }
+    let top = 0, min = 1e9; for (const o of l) { top = Math.max(top, o.fit); min = Math.min(min, o.fit); } const n = wants(top); if (n <= h.n) { this.bare = 0; return; }
+    let food = 0; for (const o of l) if (o.fit < top * .999) food += o.pts; const short = need(n) * this.k - h.xp; if (this.roomR !== this.ring) { this.roomR = this.ring; this.roomN = 0; } this.roomN = Math.max(this.roomN || 0, l.length); const bare = clamp((1 - l.length / this.roomN - .45) / .45, 0, 1);     // only once the floor is getting bare, or she'd balloon from the off
+    if (food > 0) this.rich = 1 + (clamp(short / (food * .6), 1, 6) - 1) * bare;
+    const m = wants(min), wide = Math.max(h.r, this.wideAt(h.n)); if (min > wide * 1.001 && !this.objs.some(o => o.st > 1 && o.st < 4)) { if ((this.bare = (this.bare || 0) + 1) > 3) { this.bare = 0; this.emit('stretch', m); this.grow(h, Math.max(1, need(m) * this.k - h.xp + .01)); } } else this.bare = 0;
+  }
   // anything on the list that has gone for good (pinched by the Count, sat on by a cat) gets crossed off
   strike() { const I = this.cfg.goal.items; if (!I?.length || this.cfg.respawn) return; const c = {}; for (const o of this.objs) if (o.st < 4 || o.back > 0 || o.bag) c[o.id] = (c[o.id] || 0) + 1; for (const x of I) if (x.got < x.n && x.got + (c[x.id] || 0) < x.n && !(c[x.id] > 0)) x.got = x.n; }
   // things still out there, or on their way back. When there are none, whatever the job was, it is done: nobody can swallow what is not there.
@@ -606,10 +644,12 @@ export class Game {
     c.position.set(this.cx + (Math.random() - .5) * s, D * 1.0, this.cz + D * .43 + (Math.random() - .5) * s); c.lookAt(this.cx, 0, this.cz); this.flush();
     if (this.ev.dim != null) { const k = 1 - this.ev.dim * .84; this.hemi.intensity = (this.dark ? .22 : 1.7) * k; this.sun.intensity = (this.dark ? .05 : 1.75) * k; }
     if (this.lamp) { this.lamp.position.set(h.x, 2.5 + h.r * 1.4, h.z); this.lamp.intensity = 26 + h.r * h.r * 22; }
-    if (this.corkM.visible) { const k = h.r / .8 * .95; this.corkM.scale.setScalar(k); this.corkM.position.set(h.x + Math.sin(this.t * 40) * h.wob * .2, -.7 * h.r, h.z); this.corkM.rotation.z = Math.sin(this.t * 22) * .12 * (.4 + h.wob); }
+    // wedged in up to its fat top, creeping out as she wiggles, then off like Prosecco
+    const cm = this.corkM; if (this.corked) { const b = cm.geometry.boundingBox, k = h.r * .97 / b.max.x, out = 1 - clamp(h.plug / this.corked, 0, 1); cm.visible = !h.dead; cm.scale.setScalar(k); cm.position.set(h.x + Math.sin(this.t * 40) * h.wob * .1 * h.r, (-.62 + out * .3) * b.max.y * k, h.z); cm.rotation.set(.12, 0, Math.sin(this.t * 22) * .1 * (.3 + h.wob)); this.cork0 = [cm.position.x, cm.position.y, h.z, k]; }
+    else if (this.corkUp && this.cork0) { const u = this.corkUp += dt / .75, [x, y, z, k] = this.cork0, r = k * cm.geometry.boundingBox.max.x; cm.visible = u < 1; cm.position.set(x + u * r * 5, y + Math.sin(Math.min(1, u) * 2.2) * r * 5, z - u * r * 7); cm.rotation.set(u * 9, 0, u * 7); cm.scale.setScalar(k * (1 - .5 * u)); if (u >= 1) this.corkUp = 0; } else cm.visible = false;
     // arrow round the rim pointing at the next thing she needs
-    let best = null, bd = 1e9; const wet = this.burn > 0; if (wet) { for (const o of this.objs) if (o.wat && o.st < 2) { const d = Math.hypot(o.x - h.x, o.z - h.z); if (d < bd) { bd = d; best = o; } } } else if (this.cfg.target) best = this.holes.find(o => !o.me && !o.cappy && !o.dead); else if (this.cfg.want && !this.over && !h.dead) { for (const o of this.objs) if (o.st < 2 && this.cfg.want(o)) { const d = Math.hypot(o.x - h.x, o.z - h.z) * (o.fit > h.r ? 3 : 1); if (d < bd) { bd = d; best = o; } } if (!best && this.boss?.got >= this.boss?.need) best = this.boss; } else if (this.few > 0 && this.few <= 15 && !this.over && !h.dead) for (const o of this.objs) if (!o.spec && o.st < 2) { const d = Math.hypot(o.x - h.x, o.z - h.z) * (o.fit > h.r ? 3 : 1); if (d < bd) { bd = d; best = o; } }
-    this.arrow.visible = !!best && (wet || !this.cfg.noArrow); this.arrow.material.color.set(wet ? 0x38bdf8 : 0xffe14d); if (this.arrow.visible) { const a = Math.atan2(best.z - h.z, best.x - h.x), r = h.r * 1.35 + .5 + Math.sin(this.t * 6) * .1; this.arrow.position.set(h.x + Math.cos(a) * r, .35, h.z + Math.sin(a) * r); this.arrow.rotation.y = Math.PI / 2 - a; this.arrow.scale.setScalar(.6 + h.r * .45); }
+    let best = null, bd = 1e9; const wet = this.burn > 0, led = this.cats.find(c => c.st === 'lead')?.job; if (wet) { for (const o of this.objs) if (o.wat && o.st < 2) { const d = Math.hypot(o.x - h.x, o.z - h.z); if (d < bd) { bd = d; best = o; } } } else if (led) best = led; else if (this.cfg.target) best = this.holes.find(o => !o.me && !o.cappy && !o.dead); else if (this.cfg.want && !this.over && !h.dead) { for (const o of this.objs) if (o.st < 2 && this.cfg.want(o)) { const d = Math.hypot(o.x - h.x, o.z - h.z) * (o.fit > h.r ? 3 : 1); if (d < bd) { bd = d; best = o; } } if (!best && this.boss?.got >= this.boss?.need) best = this.boss; } else if (this.few > 0 && this.few <= 15 && !this.over && !h.dead) for (const o of this.objs) if (!o.spec && o.st < 2) { const d = Math.hypot(o.x - h.x, o.z - h.z) * (o.fit > h.r ? 3 : 1); if (d < bd) { bd = d; best = o; } }
+    this.arrow.visible = !!best && (wet || !!led || !this.cfg.noArrow); this.arrow.material.color.set(wet ? 0x38bdf8 : 0xffe14d); if (this.arrow.visible) { const a = Math.atan2(best.z - h.z, best.x - h.x), r = h.r * 1.35 + .5 + Math.sin(this.t * 6) * .1; this.arrow.position.set(h.x + Math.cos(a) * r, .35, h.z + Math.sin(a) * r); this.arrow.rotation.y = Math.PI / 2 - a; this.arrow.scale.setScalar(.6 + h.r * .45); }
     this.stage.r.render(this.scene, c);
   }
   // each time she goes up a size, a ring bursts out of the rim

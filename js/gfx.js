@@ -227,10 +227,12 @@ export function makeCat(coat) {
   for (const y of [.42, .64, .82]) both(s, k => S ? `c ${S} ${.17 * k} ${y} .46 .285 .05 .285` : `c ${M} ${.17 * k} ${y} .46 .2 .05 .2`); for (const [y, r, z] of [[.5, 1.33, -.22], [.76, 1.235, -.215], [1, .985, .02], [1.24, .925, .06], [1.42, .79, .075]]) st(s, `c ${S} 0 ${y} ${z} ${r} .06 ${r}`); if (coat === 'tortie') add(s, `s ${W} .3 .8 -.4 .7 .7 .7`);
   const t = []; for (let i = 0; i < 9; i++) add(t, `s ${i === 8 && !S ? W : S && i % 2 ? S : i === 8 && simon ? W : M} 0 ${(.1 + i * .17).toFixed(2)} ${(-.0045 * i * i * 1.6).toFixed(3)} ${.25 - Math.abs(i - 5) * .008} .27 ${.25 - Math.abs(i - 5) * .008}`);
   const mat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 10, specular: 0x1a1a1a }), G = new THREE.Group();
-  const mesh = l => { const g = buildGeo(l.filter(x => !x.includes('  ')).join(';')); g.translate(...g.userData.off.map(v => -v)); const m = new THREE.Mesh(g, mat); G.add(m); return m; }, H = mesh(h), wk = mesh(w), sit = mesh(s), T = mesh(t);
-  G.userData.pose = (sat, time) => {
+  const mesh = l => { const g = buildGeo(l.filter(x => !x.includes('  ')).join(';')); g.translate(...g.userData.off.map(v => -v)); const m = new THREE.Mesh(g, mat); G.add(m); return m; }, H = mesh(h), lids = mesh([1, -1].map(k => `s ${simon ? W : M} ${.24 * k} .07 .43 .3 .27 .19`).concat([1, -1].map(k => `b 4a2c18 ${.24 * k} .02 .525 .2 .025 .02 0 ${12 * k}`))), wk = mesh(w), sit = mesh(s), T = mesh(t);
+  H.add(lids); G.userData.pose = (sat, time, nap) => {
+    lids.visible = !!nap; sit.scale.set(nap ? 1.12 : 1, nap ? .62 + Math.sin(time * 1.5) * .02 : 1, nap ? 1.12 : 1);
     wk.visible = !sat; sit.visible = sat; H.position.set(0, sat ? 1.95 : 1.42, sat ? .3 : .98); H.rotation.set(sat ? -.62 + Math.sin(time * .7) * .1 : -.28, sat ? Math.sin(time * .45) * .4 : 0, sat ? Math.sin(time * .9) * .09 : 0); H.scale.setScalar(1.12);
     if (sat) { T.position.set(.45, .16, -.62); T.rotation.set(-1.45, 0, -.9 + Math.sin(time * 1.6) * .35); } else { T.position.set(0, 1.02, -.92); T.rotation.set(-.5, 0, Math.sin(time * 3) * .3); }
+    if (nap) { H.position.set(.12, 1.12, .62); H.rotation.set(.1, .15, .28); T.position.set(.6, .16, -.3); T.rotation.set(-1.5, 0, -2.2); }     // flat out
   };
   G.userData.pose(true, 0); return G;
 }
@@ -253,6 +255,11 @@ export function decoThumb(topi, jewel, rim) {
 export function catThumb(coat) {
   const key = 'cat*' + coat; if (tcache[key]) return tcache[key]; thumb('pea');
   try { const g = makeCat(coat); g.userData.pose(true, 0); g.rotation.y = .42; ts.add(g); tr.setSize(340, 400, false); tc.aspect = .85; tc.updateProjectionMatrix(); tc.position.set(0, 3.1, 7.6); tc.lookAt(0, 1.32, 0); tr.render(ts, tc); tcache[key] = tr.domElement.toDataURL(); tr.setSize(160, 160, false); tc.aspect = 1; tc.updateProjectionMatrix(); ts.remove(g); g.traverse(o => { o.material?.dispose?.(); o.geometry?.dispose(); }); } catch { tcache[key] = ''; }
+  return tcache[key];
+}
+export function catFace(coat) {
+  const key = 'face*' + coat; if (tcache[key]) return tcache[key]; thumb('pea');
+  try { const g = makeCat(coat); g.userData.pose(true, 0); ts.add(g); tc.position.set(0, 3.7, 4.6); tc.lookAt(0, 2.12, .3); tr.render(ts, tc); tcache[key] = tr.domElement.toDataURL(); ts.remove(g); g.traverse(o => { o.material?.dispose?.(); o.geometry?.dispose(); }); } catch { tcache[key] = ''; }
   return tcache[key];
 }
 export function thumb(id, gold) {

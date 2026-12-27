@@ -9,7 +9,7 @@ A very rude 18+ game about a hole that keeps getting bigger. Drag it about, swal
 - **Paint the Town Red:** the hole gushes, everything is white, cover as much as possible. A bonus round after every fourth win, or from the front page. He turns up at the end with a giant tampon.
 - **Hole Lotta Rivals** (arena), **Bottomless** (endless run with perks), **Take It Slow** (no clock), **Today's Quickie** (daily, with a streak).
 - 240-odd things to swallow or ruin, 30 rare finds, upgrades, rims, trails, certificates, daily chores.
-- Simon and Ted, who sit on the hole until bribed.
+- Simon and Ted, who work when called (one job, then a nap) and still sit on the hole when they feel like it.
 - **Count Cappy**, a caped capybara with a hoover, and his twelve-part life story.
 - Ten rare peculiar events, breaking news, and texts from a husband who is not getting any.
 - Twenty joke adverts, all beatable. Each shows a way out after 40 seconds, and Settings has an off switch.
