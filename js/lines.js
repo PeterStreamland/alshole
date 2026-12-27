@@ -223,3 +223,6 @@ export const RED = {
   win:["Look at that. Red from wall to wall. Hang it in the Tate.","The dry cleaner has retired. To a boat. That you paid for.","That's that room done. Shall we do the ceiling?"],
   lose:["Just a bit of spotting. Bless.","That's barely a panty liner's worth."],
 };
+
+// Credits for the music, shown in Settings. The licence asks for them, so leave them in.
+export const TUNES = ["Fluffing a Duck", "Monkeys Spinning Monkeys", "Meanwhile in Bavaria", "Quirky Dog", "Run Amok", "Happy Happy Game Show", "Chee Zee Beach", "Meatball Parade", "Sergio's Magic Dustbin", "DarxieLand", "Bushwick Tarantella", "Ultra Polka", "Pixel Peeker Polka - faster", "Call to Adventure", "Jaunty Gumption", "Casa Bossa Nova", "Spazzmatica Polka", "Farting Around", "Le Grand Chase", "Sneaky Snitch", "Winner Winner!"];

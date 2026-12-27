@@ -10,7 +10,7 @@ import { CONFIG } from './config.js';
 import * as V from './levels.js';
 import * as SV from './save.js';
 import { showAd } from './ads.js';
-import { sfx, unlock, setAudio, playMusic, voice } from './audio.js';
+import { sfx, unlock, setAudio, playMusic, nowPlaying, voice } from './audio.js';
 
 const $ = s => document.querySelector(s), S = () => SV.S, pick = a => a[Math.random() * a.length | 0], esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const cats = () => S().set.c, isDebug = /[?&]debug/.test(location.search);
@@ -51,13 +51,14 @@ function make(cfg, demo) {
   const st = stats(cfg.perks); if (cfg.time != null && cfg.mode !== 'runs' && cfg.goal?.type !== 'quick' && cfg.mode !== 'arena' && cfg.mode !== 'daily' && cfg.goal?.type !== 'rival' && !cfg.paint) cfg.time += st.time; cfg.time0 = cfg.time; if (cfg.paint) { st.nocat = 1; cfg.himLook = CONFIG.himLook; }
   game = new Game(stage, { ...cfg, rim, trail: tr?.[4], stats: demo ? {} : st, demo, cats: demo ? [] : cats().map((c, i) => ({ ...c, i, lvl: S().catLvl[i] })) }, demo ? null : event); game.cfg.perkStats = st; return game;
 }
-function demo() { const wi = Math.min(13, Math.floor((S().next % V.N) / 10)); make({ world: WORLDS[wi], seed: Math.random() * 1e6 | 0, q: .7, time: null, respawn: true, demo: true, noPicks: true, offX: innerWidth < innerHeight ? 0 : -.2, offZ: innerWidth < innerHeight ? .1 : .14 }, true); game.me.name = ''; playMusic(wi, true); }
+function demo() { const wi = Math.min(13, Math.floor((S().next % V.N) / 10)); make({ world: WORLDS[wi], seed: Math.random() * 1e6 | 0, q: .7, time: null, respawn: true, demo: true, noPicks: true, offX: innerWidth < innerHeight ? 0 : -.2, offZ: innerWidth < innerHeight ? .1 : .14 }, true); game.me.name = ''; playMusic('home', wi, true); }
 async function start(cfg) {
   playing = false; $('#screen').replaceChildren(); $('#screen').className = ''; $('#modal').replaceChildren(); cfgNow = cfg;
   await loading(() => make(cfg)); game.paused = true; await intro(cfg); begin(cfg);
 }
+const tuneFor = c => c.paint ? 'paint' : c.mode === 'arena' ? 'rivals' : c.mode === 'zen' ? 'zen' : c.world.id;
 function begin(cfg) {
-  bag = {}; playing = true; game.paused = false; $('#hud').hidden = false; $('#panic').hidden = false; $('#combo').classList.remove('on'); sayT = 0; texT = 25 + Math.random() * 35; newsT = 18 + Math.random() * 25; playMusic(Math.max(0, WORLDS.indexOf(cfg.world)), cfg.mode === 'zen'); drawPows(); goal(true); say(cfg.paint ? T.RED.go : cfg.boss ? 'boss' : 'start'); redT = 9; plan(cfg);
+  bag = {}; playing = true; game.paused = false; $('#hud').hidden = false; $('#panic').hidden = false; $('#combo').classList.remove('on'); sayT = 0; texT = 25 + Math.random() * 35; newsT = 18 + Math.random() * 25; playMusic(tuneFor(cfg), Math.max(0, WORLDS.indexOf(cfg.world)), cfg.mode === 'zen', true); drawPows(); goal(true); say(cfg.paint ? T.RED.go : cfg.boss ? 'boss' : 'start'); redT = 9; plan(cfg);
 }
 const box = (h, cls = '') => { const m = $('#modal'); m.innerHTML = `<div class="box ${cls}">${h}</div>`; return m.firstChild; };
 const ask = (b, map) => new Promise(r => { for (const k in map) b.querySelector(k).onclick = () => { sfx('tick'); r(map[k]); }; });
@@ -97,7 +98,7 @@ function event(k, a, b) {
     case 'grow': sfx('grow'); float('WIDER', g.me.x, g.me.z - g.me.r, 1); if (Math.random() < .4) say('grow'); else if (Math.random() < .25) hole('grow'); if (cfgNow.mode === 'runs' && (a === 3 || a === 7)) perk(); break;
     case 'toobig': sfx('bad'); say('toobig', { sub: OBJ[a.id][0] }); break;
     case 'burn': case 'quench': case 'spray': case 'soaked': case 'fizzle': fireEvent(k, a); break; case 'stage': stageEvent(a, b); break; case 'extra': sfx('ring'); say(["Out of time! Oh, go on then. One more minute. But only because it's nearly in."], {}, 4); break;
-    case 'himIn': sfx('power'); $('#burn').hidden = true; say(T.RED.himIn, {}, 5); finBub(a.x, a.z, pick(T.RED.him), 2500); break;
+    case 'himIn': playMusic('him', 5, false, true); sfx('power'); $('#burn').hidden = true; say(T.RED.himIn, {}, 5); finBub(a.x, a.z, pick(T.RED.him), 2500); break;
     case 'himThrow': sfx('whoosh'); break;
     case 'plugged': sfx('plug'); stat('plugged'); float('THUNK', a.x, a.z, 1); say(T.RED.plugged, {}, 5); finBub(a.x, a.z - g.me.r * 2, pick(T.RED.holePlug), 3000, 1); break;
     case 'plugStrain': sfx('hic'); break;
@@ -115,7 +116,7 @@ function event(k, a, b) {
     case 'stomp': sfx('stomp'); break; case 'squash': say(['It SAT on you.', 'Flattened. Literally.', 'Get off her!'], {}, 2); break; case 'butter': sfx('slap'); say('butter', { sub: a.got >= a.need ? 'It\'s slathered. Get wide enough and go under it.' : `${a.need - a.got} more tubs` }, a.got >= a.need ? 3 : 2, 'butter'); break;
     case 'bossFall': sfx('gulp', 7); sfx('queef'); say('bossdown', {}, 3); break; case 'bossDown': stat('bosses'); break;
     case 'life': say(['Emergency Prosecco deployed. Twenty seconds. Don\'t waste it.'], {}, 3); sfx('pop'); break;
-    case 'cappyIn': case 'cappyCount': case 'cappyFlee': case 'cappyOut': case 'cappyGone': case 'cappyEaten': cappyEvent(k, a, b); break;
+    case 'cappyIn': case 'cappyCount': case 'cappyFlee': case 'cappyOut': case 'cappyGone': case 'cappyEaten': if (k === 'cappyGone' || k === 'cappyEaten') playMusic(g.boss ? 'boss' : tuneFor(g.cfg), 0); cappyEvent(k, a, b); break;
     case 'hic': sfx('hic'); float('HIC', g.me.x, g.me.z, 1); if (!a) { sms('BOO', S().set.him); setTimeout(() => sms('did that work'), 1800); } break;
     case 'rumbled': sfx('stomp'); break; case 'unflush': document.body.classList.remove('flush'); say(["It's passed. Fan yourself with something. Not a cat."], {}, 2); break; case 'lights': sfx('tick'); say(["And we're back. He'd have sat there in the dark all night, bless him."], {}, 2); break;
     case 'councilEaten': sfx('gulp', 5); sfx('scream'); stat('keiths'); pay(120); float('+120', g.me.x, g.me.z, 1); say(["Man from the council: filed.","He came to fill your hole and, in a way, he has.","That's Keith gone. There'll be paperwork. No there won't."], { sub: '+120 Clunge Coins' }, 3, 'council'); break;
@@ -140,7 +141,7 @@ function jobText(G) { const o = OBJECTIVES[G.type] || OBJECTIVES.collect; return
 function stageEvent(i, same) {
   const g = game, G = g.cfg.goal, zen = G.type === 'zen', w = g.cfg.ringWorlds[i], place = w === g.w ? ['', 'the bigger bit', 'the REALLY big bit', 'the ridiculous bit'][i] : w.name; goal(true); drawPows();
   if (!same) { sfx('crash'); stat('walls'); setTimeout(() => { if (game === g && playing && !g.over && !(g.burn > 0)) hole('wall'); }, 5400); confetti(26); say(T.WALLS, { place }, 4); if (!zen && g.cfg.mode === 'campaign') pay(30); } else { sfx('win'); say(T.NEXTJOB, {}, 3); }
-  const [t, d] = jobText(G); banner(zen ? 'Wall down' : same ? 'Next job' : `Star ${Math.min(3, g.done)} in the bag. Wall down!`, t, d);
+  if (G.boss) playMusic('boss', 5, false, true); goal.flash = 1; const [t, d] = jobText(G); banner(zen ? 'Wall down' : same ? 'Next job' : `Star ${Math.min(3, g.done)} in the bag. Wall down!`, t, d);
 }
 /* ---------- the Count, and other incidents ---------- */
 let capEl = null, capT = 0, oddT = 0;
@@ -148,7 +149,7 @@ const bubble = (x, z, t, ms = 2200) => { const [a, b] = game.screen(x, 3 + game.
 function capTalk(key, x = {}, force) { const now = performance.now(); if (!game?.cap || (now < capT && !force)) return; const t = fill(pick(C.SAYS[key]), x), ms = 1100 + t.length * 38; capEl?.remove(); capEl = bubble(game.cap.x, game.cap.z, t, ms); capEl.classList.add('capb'); capT = now + ms; if (key !== 'count' && key !== 'ally') voice(t, true, true); }
 function cappyEvent(k, h, o) {
   const s = S(), c = s.cap; switch (k) {
-    case 'cappyIn': sfx('hoover'); capTalk(h.ally ? 'allyIn' : 'in', {}, true); setTimeout(() => sfx('laugh'), 700); setTimeout(() => say(h.ally ? C.NARR.allyIn : c.met ? C.NARR.in : [C.NARR.in[0]], { sub: h.ally ? 'He sucks, you swallow' : 'Get wider than Count Cappy and swallow him' }, 3, 'cappy'), 3400); c.met++; break;
+    case 'cappyIn': playMusic('count', 10); sfx('hoover'); capTalk(h.ally ? 'allyIn' : 'in', {}, true); setTimeout(() => sfx('laugh'), 700); setTimeout(() => say(h.ally ? C.NARR.allyIn : c.met ? C.NARR.in : [C.NARR.in[0]], { sub: h.ally ? 'He sucks, you swallow' : 'Get wider than Count Cappy and swallow him' }, 3, 'cappy'), 3400); c.met++; break;
     case 'cappyCount': { c.n++; sfx('sup'); const x = { n: C.words(h.got).toUpperCase(), obj: OBJ[o.id][0] }; capTalk(h.ally ? 'ally' : Math.random() < .12 ? 'steal' : 'count', x); if (h.got % 10 === 0) sfx('laugh'); break; }
     case 'cappyFlee': if (Math.random() < .3) capTalk('flee'); break;
     case 'cappyOut': sfx('hoover'); capTalk(h.ally ? 'allyOut' : 'out', {}, true); if (!h.ally && h.bag.length) say(C.NARR.out, {}, 2); break; case 'cappyGone': $('#tags').querySelectorAll('[id^=rt]').forEach(e => e.remove()); break;
@@ -198,24 +199,43 @@ function mystery() {
 function drawPows() {
   const p = $('#pows'); p.replaceChildren(...Object.entries(T.POWERS).map(([k, v]) => { const b = document.createElement('button'); b.className = 'pw'; b.id = 'pw-' + k; b.style.setProperty('--pc', v.col); b.setAttribute('aria-label', v.n); b.innerHTML = svg(k) + `<b>${S().inv[k]}</b>`; b.disabled = !S().inv[k] || (k === 'hold' && game.time == null); b.onclick = () => { if (!playing || game.over || game.paused || !S().inv[k] || game.pow[k] > 0) return; S().inv[k]--; game.power(k); drawPows(); }; return b; }));
 }
-function goal(full) {
-  const g = game, G = g.cfg.goal, el = $('#goal'), im = i => `<img src="${thumb(i)}" alt="${esc(OBJ[i][0])}">`; let h = '';
-  const bar = (p, a, b) => `<span class="bar"><u style="width:${Math.min(100, p * 100)}%"></u>${a != null ? `<em style="left:${a * 100}%;width:${(b - a) * 100}%"></em>` : ''}</span>`;
+// What she has to do, in words, on screen for the whole round.
+function goalText(g, G) {
+  const wide = n => fmtW(2 * R0 * Math.pow(STEP, n) * g.w.scale), riv = g.holes.find(x => !x.me && !x.cappy);
   switch (G.type) {
-    case 'order': { const c = G.items.findIndex(i => !i.got); h = G.items.slice(Math.max(0, c), c + 4).map((i, k) => `<div class="g ${k ? '' : 'next'}">${im(i.id)}${k ? '' : 'next'}</div>`).join('') + `<span class="t">${Math.max(0, c)}/${G.items.length}</span>`; break; }
-    case 'size': h = `<span class="t">Get to <b>${fmtW(2 * R0 * Math.pow(STEP, G.size) * g.w.scale)}</b><br>${bar((g.me.n + g.prog()) / G.size)}</span>`; break; case 'clear': h = `<span class="t">Cleared <b>${Math.max(0, Math.floor((g.n.ate - (G.from || 0)) / (G.tot || g.n.total) * 100))}%</b> of ${Math.round(G.pct * 100)}%<br>${bar((g.n.ate - (G.from || 0)) / (G.tot || g.n.total) / G.pct)}</span>`; break;
-    case 'paint': { const p = g.P?.cov || 0; h = `<span class="t">Painted <b>${Math.floor(p * 100)}%</b><br><span class="bar red"><u style="width:${p * 100}%"></u>${G.marks.map(m => `<em class="mk" style="left:${m * 100}%"></em>`).join('')}</span>${G.marks.map(m => p >= m ? '★' : '☆').join(' ')}</span>`; break; }
-    case 'big': h = `${G.pic ? `<div class="g">${im(G.pic)}</div>` : ''}<span class="t">Whoppers: <b>${G.got}</b> of ${G.n}<br>${bar(G.got / G.n)}</span>`; break;
-    case 'hunt': { const o = g.holes.find(x => !x.me && !x.cappy), can = o && g.me.r > o.r * 1.12; h = `<span class="t">Eat <b>${esc(G.name)}</b>: ${G.got} of ${G.n}<br>${!o || o.dead ? 'She\'s crawling back out' : can ? '<b>You\'re wider. GET HER!</b>' : 'Get wider first'}<br>${bar(G.got / G.n)}</span>`; break; }
-    case 'combo': h = `<span class="t"><b>${G.combo}</b> in a row: ${G.hits} of ${G.want}<br>${bar(g.combo / G.combo)}</span>`; break; case 'ration': h = `<span class="t"><b>${G.left}</b> swallows left<br>${bar(G.got / G.pts)}</span>`; break;
-    case 'exact': h = `<span class="t">${G.got >= G.lo ? '<b>HOLD IT</b> Don\'t swallow!' : 'Fill to the green'}<br>${bar(G.got / (G.hi * 1.12), G.lo / (G.hi * 1.12), G.hi / (G.hi * 1.12))}</span>`; break; case 'quick': h = `<span class="t">Swallowed <b>${g.n.ate}</b> of ${G.n}<br>${bar(g.n.ate / G.n)}</span>`; break;
-    case 'boss': { const b = g.boss; h = b ? `<div class="g">${im(b.id)}</div><span class="t">${b.got < b.need ? `Butter it: <b>${b.got}/${b.need}</b>` : g.me.r >= b.fit ? '<b>IT FITS! GO!</b>' : '<b>Buttered. Get wider!</b>'}<br>${bar(b.got < b.need ? b.got / b.need : g.me.r / b.fit)}</span>` : ''; break; }
-    case 'rival': case 'arena': h = `<span class="t">${g.rank().slice(0, 4).map((x, i) => `${i + 1}. ${x.me ? '<b>' + esc(S().set.her) + '</b>' : esc(x.name)} ${nf(x.pts)}`).join('<br>')}</span>`; break;
-    case 'runs': h = `<span class="t">Depth <b>${g.cfg.depth + 1}</b>, ${nf(run.pts + g.n.pts)} pts<br>Fall through at ${fmtW(2 * R0 * Math.pow(STEP, G.size) * g.w.scale)}<br>${bar((g.me.n + g.prog()) / G.size)}</span>`; break; case 'daily': h = `<span class="t"><b>${nf(g.n.pts)}</b> pts<br>${G.medals.map((m, i) => (g.n.pts >= m ? '★' : '☆') + ' ' + nf(m)).join('  ')}</span>`; break;
-    case 'zen': h = `<span class="t"><b>${g.n.total - g.n.ate}</b> things left<br>${bar(g.n.ate / g.n.total)}</span>`; break;
-    default: h = G.items.map(i => `<div class="g ${i.got >= i.n ? 'ok' : ''}">${im(i.id)}${i.got >= i.n ? 'done' : i.n - i.got}</div>`).join('') + (G.ban ? `<div class="g ban">${im(G.ban)}no!</div>` : '');
+    case 'order': return 'Swallow these in order'; case 'dark': return 'Find these in the dark'; case 'avoid': return `Swallow these, but NOT the ${OBJ[G.ban][0].toLowerCase()}`; case 'seek': return 'Find what he\'s lost'; case 'treats': return 'Find the cat treats'; case 'herd': return 'Catch them. They can run';
+    case 'size': return `Stretch to ${wide(G.size)} wide`; case 'clear': return `Swallow ${Math.round(G.pct * 100)}% of everything`; case 'combo': return `Swallow ${G.combo} in a row without stopping, ${G.want} times`; case 'ration': return 'Fill up in as few swallows as you can. Go for BIG things';
+    case 'exact': return G.got >= G.lo && G.got <= G.hi ? 'HOLD IT! Don\'t swallow!' : 'Fill to the green, then hold for 2 seconds'; case 'quick': return `Swallow ${G.n} things. Each one adds time`; case 'big': return `Swallow ${G.n} whoppers, the really big stuff`;
+    case 'hunt': return `Eat ${G.name} ${G.n} times`;
+    case 'boss': { const b = g.boss; return !b ? 'The big one' : b.got < b.need ? 'Swallow butter to grease it' : g.me.r >= b.fit ? 'IT FITS! GET ON IT!' : 'Buttered. Now get wider'; }
+    case 'rival': return `Swallow more than ${riv?.name || 'her'} before time's up`; case 'arena': return 'Swallow more than the other holes'; case 'runs': return `Stretch to ${wide(G.size)} to fall through`; case 'daily': return 'Score as much as you can'; case 'zen': return 'Swallow the lot. No rush'; case 'paint': return 'Spray everything red';
+    default: return 'Swallow everything on this list';
   }
+}
+function goal(full) {
+  const g = game, G = g.cfg.goal, el = $('#goal'), im = i => `<img src="${thumb(i)}" alt="">`, small = innerWidth < 720 || innerHeight < 620; let h = '';
+  const bar = (p, a, b) => `<span class="bar"><u style="width:${Math.min(100, Math.max(0, p) * 100)}%"></u>${a != null ? `<em style="left:${a * 100}%;width:${(b - a) * 100}%"></em>` : ''}</span>`, line = (p, t, a, b) => `<div class="ln">${bar(p, a, b)}<b>${t}</b></div>`;
+  const row = (id, n, got, c = '') => `<div class="r ${c}">${im(id)}<span>${esc(OBJ[id][0])}</span><b>${got}/${n}</b></div>`;
+  switch (G.type) {
+    case 'order': { const c = G.items.findIndex(i => !i.got); if (c >= 0) h = `<div class="r next">${im(G.items[c].id)}<span>${esc(OBJ[G.items[c].id][0])}</span><b>${c}/${G.items.length}</b></div><div class="then">${c + 1 < G.items.length ? 'then ' + G.items.slice(c + 1, c + 5).map(i => im(i.id)).join('') : 'Last one!'}</div>`; break; }
+    case 'size': case 'runs': h = line((g.me.n + g.prog()) / G.size, fmtW(2 * R0 * Math.pow(STEP, g.me.n) * g.w.scale)) + (G.type === 'runs' ? `<span class="t">Depth <b>${g.cfg.depth + 1}</b>, ${nf(run.pts + g.n.pts)} pts</span>` : ''); break;
+    case 'clear': { const p = Math.max(0, (g.n.ate - (G.from || 0)) / (G.tot || g.n.total)); h = line(p / G.pct, `${Math.floor(p * 100)}%`); break; }
+    case 'paint': { const p = g.P?.cov || 0; h = `<div class="ln"><span class="bar red"><u style="width:${p * 100}%"></u>${G.marks.map(m => `<em class="mk" style="left:${m * 100}%"></em>`).join('')}</span><b>${Math.floor(p * 100)}%</b></div><span class="t">${G.marks.map(m => p >= m ? '★' : '☆').join(' ')}</span>`; break; }
+    case 'big': h = `${G.pic ? `<div class="r">${im(G.pic)}<span>This sort of size</span><b>${G.got}/${G.n}</b></div>` : line(G.got / G.n, `${G.got}/${G.n}`)}`; break;
+    case 'hunt': { const o = g.holes.find(x => !x.me && !x.cappy); h = line(G.got / G.n, `${G.got}/${G.n}`) + `<span class="t">${!o || o.dead ? 'She\'s crawling back out' : g.me.r > o.r * 1.12 ? '<b>You\'re wider. GET HER!</b>' : 'Get wider than her first'}</span>`; break; }
+    case 'combo': h = line(g.combo / G.combo, `${g.combo}/${G.combo}`) + `<span class="t">Done <b>${G.hits}</b> of ${G.want}</span>`; break;
+    case 'ration': h = line(G.got / G.pts, `${Math.floor(Math.min(1, G.got / G.pts) * 100)}%`) + `<span class="t"><b>${G.left}</b> swallows left</span>`; break;
+    case 'exact': h = `<div class="ln">${bar(G.got / (G.hi * 1.12), G.lo / (G.hi * 1.12), G.hi / (G.hi * 1.12))}</div>`; break;
+    case 'quick': h = line(g.n.ate / G.n, `${g.n.ate}/${G.n}`); break;
+    case 'boss': { const b = g.boss; h = b ? `<div class="r">${im(b.got < b.need ? 'butter' : b.id)}<span>${b.got < b.need ? 'Tub of butter' : esc(OBJ[b.id]?.[0] || g.w.bossName)}</span><b>${b.got < b.need ? `${b.got}/${b.need}` : `${Math.min(100, Math.floor(g.me.r / b.fit * 100))}%`}</b></div>` : ''; break; }
+    case 'rival': case 'arena': h = `<span class="t">${g.rank().slice(0, 4).map((x, i) => `${i + 1}. ${x.me ? '<b>' + esc(S().set.her) + '</b>' : esc(x.name)} ${nf(x.pts)}`).join('<br>')}</span>`; break;
+    case 'daily': h = `<span class="t"><b>${nf(g.n.pts)}</b> pts<br>${G.medals.map((m, i) => (g.n.pts >= m ? '★' : '☆') + ' ' + nf(m)).join('  ')}</span>`; break;
+    case 'zen': h = line(g.n.ate / g.n.total, `${g.n.total - g.n.ate} left`); break;
+    default: { const todo = G.items.filter(i => i.got < i.n), max = small ? 3 : 5, dn = G.items.length - todo.length; h = todo.slice(0, max).map(i => row(i.id, i.n, i.got)).join('') + (todo.length > max || dn ? `<span class="t">${[todo.length > max ? `and ${todo.length - max} more` : '', dn ? `${dn} done` : ''].filter(Boolean).join(', ')}</span>` : '') + (G.ban ? `<div class="r ban">${im(G.ban)}<span>${esc(OBJ[G.ban][0])}</span><b>NO!</b></div>` : ''); }
+  }
+  h = `<div class="do">${esc(goalText(g, G))}</div>` + h;
   if (g.halfs.length > 1) h += `<span class="rings" aria-label="Part ${g.done + 1} of ${g.halfs.length}">${g.halfs.map((_, i) => `<i class="${i < g.done ? 'd' : i === g.done ? 'c' : ''}"></i>`).join('')}</span>`;
+  if (goal.flash) { goal.flash = 0; el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); }
   if (h !== goal.h || full) { goal.h = h; el.innerHTML = h; }
 }
 function hud(dt) {
@@ -267,7 +287,7 @@ async function maybeAd(force, only) {
   return true;
 }
 async function finale() {
-  sfx('end'); const d = document.createElement('div'); d.className = 'end'; document.body.append(d); let skip = false, wake; const b = document.createElement('button'); b.textContent = 'Skip (it\'s only the end of everything)'; const p = document.createElement('div'); d.append(p, b); b.onclick = () => { skip = true; wake?.(); }; const nap = ms => new Promise(r => { wake = r; setTimeout(r, ms); }); playMusic(5, true);
+  sfx('end'); const d = document.createElement('div'); d.className = 'end'; document.body.append(d); let skip = false, wake; const b = document.createElement('button'); b.textContent = 'Skip (it\'s only the end of everything)'; const p = document.createElement('div'); d.append(p, b); b.onclick = () => { skip = true; wake?.(); }; const nap = ms => new Promise(r => { wake = r; setTimeout(r, ms); }); playMusic('universe', 5, true, true);
   await nap(1800); for (const l of ENDING) { if (skip) break; p.innerHTML = `<p>${F(l)}</p>`; voice(fill(l), true); await nap(1500 + l.length * 62); } for (const [a, c] of CREDITS) { if (skip) break; p.innerHTML = `<div class="cred"><small>${F(a)}</small><span>${F(c)}</span></div>`; await nap(2100 + c.length * 28); } S().seenEnd++; d.remove();
 }
 /* ---------- starting each mode ---------- */
@@ -319,9 +339,10 @@ function ach() {
 function ladder() { const w = widthCm(), i = T.LADDER.findLastIndex(l => l[0] <= w); page('Official Width', `<div class="ladder">${T.LADDER.map((l, k) => k > i + 5 && l[0] !== 2900000 ? '' : `<div class="rung ${k > i ? 'un' : ''} ${l[0] === 2900000 ? 'gc' : ''}"><b>${fmtW(l[0])}</b><b>${k > i + 1 && l[0] !== 2900000 ? '???' : F(l[1])}</b><p>${k <= i ? F(l[2]) : k === i + 1 ? 'Next one. ' + Math.floor(w / l[0] * 100) + '% of the way there.' : ''}</p></div>`).reverse().join('')}</div>`, `${F('{al}')}'s hole is officially <b>${fmtW(w)}</b> wide. The Grand Canyon is 29 km wide, and very dusty. Everything you swallow, in every mode, adds to this.`); }
 function settings() {
   const s = S().set, sw = (k, n, d) => `<div class="row"><span><b>${n}</b><br>${d}</span><button class="sw" role="switch" aria-checked="${!!s[k]}" aria-label="${n}" data-s="${k}"></button></div>`, coats = ['tuxedo', 'ginger', 'tabby', 'black', 'white', 'grey', 'tortie'];
-  page('Settings', `<div class="card" style="margin-bottom:14px">${sw('voice', 'Narrator out loud', 'Reads the filth in a posh voice. Check who\'s in the room.')}${sw('sfx', 'Noises', 'Slurps, pops and worse')}${sw('music', 'Pub piano', 'Oompah')}${sw('ads', 'Joke adverts', 'Rare, stupid, and very hard to skip')}${sw('events', 'Peculiar events', 'Sneezes, hiccups, and a capybara with a hoover')}${sw('news', 'Breaking news', 'Interruptions from a worried world')}${sw('texts', 'Texts from him', 'Horny and hopeless')}</div>
+  page('Settings', `<div class="card" style="margin-bottom:14px">${sw('voice', 'Narrator out loud', 'Reads the filth in a posh voice. Check who\'s in the room.')}${sw('sfx', 'Noises', 'Slurps, pops and worse')}${sw('music', 'Music', 'Jolly, brassy, and at one point played on a bum trumpet')}${sw('ads', 'Joke adverts', 'Rare, stupid, and very hard to skip')}${sw('events', 'Peculiar events', 'Sneezes, hiccups, and a capybara with a hoover')}${sw('news', 'Breaking news', 'Interruptions from a worried world')}${sw('texts', 'Texts from him', 'Horny and hopeless')}</div>
   <div class="card" style="margin-bottom:14px"><div class="row"><b>Her name</b><input type="text" id="her" maxlength="12" value="${esc(s.her)}"></div><div class="row"><b>His name</b><input type="text" id="him" maxlength="16" value="${esc(s.him)}"></div>${s.c.map((c, i) => `<div class="row"><input type="text" id="cn${i}" maxlength="12" aria-label="Cat ${i + 1} name" value="${esc(c.name)}"><select id="cc${i}" aria-label="Cat ${i + 1} colour">${coats.map(x => `<option ${x === c.coat ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`).join('')}</div>
-  <div class="card"><div class="row"><span><b>Show me an advert</b><br>You're not well</span><button class="btn b" id="adn">Go on</button></div><div class="row"><span><b>Move your save to another device</b><br>${!SV.where.device && !SV.where.cloud ? '<b style="color:var(--red)">Your progress is not being saved here. Copy this code before you close the game.</b><br>' : ''}Copy this code, paste it over there, press Restore</span></div><input type="text" id="code" style="width:100%;font-size:16px;padding:10px;border:2px solid #0003;border-radius:10px;-webkit-user-select:text;user-select:text" aria-label="Save code"><div class="row"><button class="btn b" id="cp">Copy my save</button><button class="btn b" id="rs">Restore</button><button class="btn" id="wp">Start again</button></div><claude-share></claude-share></div>`);
+  <div class="card"><div class="row"><span><b>Show me an advert</b><br>You're not well</span><button class="btn b" id="adn">Go on</button></div><div class="row"><span><b>Move your save to another device</b><br>${!SV.where.device && !SV.where.cloud ? '<b style="color:var(--red)">Your progress is not being saved here. Copy this code before you close the game.</b><br>' : ''}Copy this code, paste it over there, press Restore</span></div><input type="text" id="code" style="width:100%;font-size:16px;padding:10px;border:2px solid #0003;border-radius:10px;-webkit-user-select:text;user-select:text" aria-label="Save code"><div class="row"><button class="btn b" id="cp">Copy my save</button><button class="btn b" id="rs">Restore</button><button class="btn" id="wp">Start again</button></div><claude-share></claude-share></div>
+  <p class="tunes">Music by Kevin MacLeod (<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons: By Attribution 4.0</a>. Shortened and re-encoded. Tunes: ${T.TUNES.join(', ')}.</p>`);
   document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const k = b.dataset.s; s[k] = !s[k]; b.setAttribute('aria-checked', s[k]); setAudio({ sfx: s.sfx, music: s.music, voice: !!s.voice }); sfx('tick'); if (k === 'voice' && s.voice) voice('Good evening. I shall be describing your hole.', true); SV.save(); });
   $('#her').onchange = e => { s.her = e.target.value.trim() || 'Al'; SV.save(); }; $('#him').onchange = e => { s.him = e.target.value.trim() || 'Husband'; SV.save(); }; s.c.forEach((c, i) => { $('#cn' + i).onchange = e => { c.name = e.target.value.trim() || CONFIG.cats[i].name; SV.save(); }; $('#cc' + i).onchange = e => { c.coat = e.target.value; SV.save(); }; });
   $('#adn').onclick = () => maybeAd(true); $('#cp').onclick = async e => { const c = SV.code(); $('#code').value = c; try { await navigator.clipboard.writeText(c); e.target.textContent = 'Copied'; } catch { $('#code').select(); e.target.textContent = 'Select and copy it above'; } }; $('#rs').onclick = e => { try { SV.restore($('#code').value); home(); } catch { e.target.textContent = 'That code is nonsense'; } }; $('#wp').onclick = e => { if (e.target.dataset.y) { SV.wipe(); location.reload(); } else { e.target.dataset.y = 1; e.target.textContent = 'Lose everything? Tap again'; } };
@@ -352,7 +373,7 @@ function loop(t) {
 }
 async function alone() { if (S().set.voice != null) return; const b = box(`<h2>Are you alone?</h2><p style="font-size:20px">This game is for over-18s, is extremely rude, and has a narrator who says it all out loud.</p><div class="btns"><button class="btn b" id="n">No, shh</button><button class="btn" id="y">Yes. Go on.</button></div><p>There's a panic button if anyone walks in. It looks like knitting.</p>`); const v = await ask(b, { '#y': 1, '#n': 2 }); S().set.voice = v === 1; $('#modal').replaceChildren(); }
 (async () => {
-  SV.load(); stage = new Stage($('#c')); controls(); window.AL = { get game() { return game; }, odd, story, maybeStory, incidents, summon: a => game.summon(a, T.RIMS.find(r => r[0] === 'curtain')), S, home, play, maybeAd, finale, newsFlash, goRuns, goArena, goZen, goDaily, goPaint, V, shop, log, ach, map, settings, ladder, catPage, make, SV, widthCm };
+  SV.load(); stage = new Stage($('#c')); controls(); window.AL = { get game() { return game; }, odd, story, maybeStory, incidents, summon: a => game.summon(a, T.RIMS.find(r => r[0] === 'curtain')), S, home, play, maybeAd, finale, newsFlash, goRuns, goArena, goZen, goDaily, goPaint, V, shop, log, ach, map, settings, ladder, catPage, make, SV, widthCm, nowPlaying };
   try { await Promise.race([document.fonts.load('40px Chango'), wait(1500)]); } catch {}
   let up = false; const got = SV.connectCloud(() => { if (!up) return; const s = S().set; setAudio({ sfx: s.sfx, music: s.music, voice: !!s.voice }); if (!playing && $('#screen').className === 'home') { $('#modal').replaceChildren(); home(); } }); await Promise.race([got, wait(7000)]); up = true;
   home(); $('#load').classList.add('off'); requestAnimationFrame(loop); await alone(); const s = S().set; setAudio({ sfx: s.sfx, music: s.music, voice: !!s.voice }); if (s.voice) voice(fill('Good evening, {al}. Hole out.'), true); SV.save();

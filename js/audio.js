@@ -1,10 +1,10 @@
-// All sound is made on the spot. No files.
+// Noises are made on the spot. The tunes are real ones, in music/ (see music/CREDITS.md). If a tune will not load, a made-up pub piano takes over.
 let ac, master, music, timer, step = 0, on = { sfx: true, music: true, voice: false }, tune = 0;
-export const setAudio = o => { Object.assign(on, o); if (music) music.gain.value = on.music ? .16 : 0; if (!on.voice) try { speechSynthesis.cancel(); } catch {} };
+export const setAudio = o => { Object.assign(on, o); if (music) music.gain.value = on.music ? .16 : 0; sync(); if (!on.voice) try { speechSynthesis.cancel(); } catch {} };
 export function unlock() {
   try {
-    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); const c = ac.createDynamicsCompressor(); master = ac.createGain(); master.gain.value = .7; master.connect(c).connect(ac.destination); music = ac.createGain(); music.gain.value = on.music ? .16 : 0; music.connect(master); }
-    if (ac.state !== 'running') ac.resume();
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); const c = ac.createDynamicsCompressor(); master = ac.createGain(); master.gain.value = .7; master.connect(c).connect(ac.destination); music = ac.createGain(); music.gain.value = on.music ? .16 : 0; music.connect(master); startPlayer(); }
+    if (ac.state !== 'running') ac.resume(); sync();
   } catch {}
 }
 function tone(f, d, { type = 'sine', to, v = .3, at = 0, out = master, a = .005 } = {}) { const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + .02); return o; }
@@ -53,8 +53,25 @@ export function sfx(n, x = 1) {
 }
 // Pub-piano oompah, made up as it goes along. Each world gets its own key and speed.
 const CH = [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14], [0, 4, 7]], SC = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16];
-export function playMusic(world = 0, calm = false) {
-  clearInterval(timer); tune = world; step = 0; let mel = 4, r = world * 7 + 3; const rnd = () => (r = (r * 16807 + 11) % 2147483647) / 2147483647, root = 130.8 * Math.pow(2, ((world * 5) % 12 - 4) / 12), minor = world >= 10; let phrase = [];
+// One <audio> element for every tune, because an iPad only lets an element play itself once a finger has started it. Its volume goes through the mixer, because an iPad ignores volume set on the element.
+let el, tunes, want = null, live = null, synthOn = false, args = [0, false], duckT; const blobs = new Map(), pos = {}, LEVEL = .5;
+const HUSH = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+function startPlayer() { try { el = new Audio(); el.loop = true; el.preload = 'auto'; tunes = ac.createGain(); tunes.gain.value = LEVEL; ac.createMediaElementSource(el).connect(tunes).connect(master); el.src = HUSH; el.play().catch(() => {}); if (want) swap(want); } catch { el = null; if (want) synth(...args); } }
+function sync() { if (!el || !live) return; if (on.music && !document.hidden) { if (el.paused) el.play().catch(e => { if (e.name === 'NotSupportedError') { live = null; synth(...args); } }); } else el.pause(); }
+document.addEventListener('visibilitychange', () => sync());
+const fade = (v, s) => { const g = tunes.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); };
+async function fetchTune(k) { if (blobs.has(k)) return blobs.get(k); const r = await fetch(`music/${k}.mp3`); if (!r.ok) throw 0; const u = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'audio/mpeg' })); blobs.set(k, u); if (blobs.size > 5) for (const [x, y] of blobs) if (x !== k && x !== live && blobs.size > 5) { URL.revokeObjectURL(y); blobs.delete(x); } return u; }
+async function swap(k) {
+  try { const u = await fetchTune(k); if (want !== k || live === k) return; if (live) { fade(0, .35); await new Promise(r => setTimeout(r, 370)); if (want !== k) return; pos[live] = el.currentTime; }
+    clearInterval(timer); synthOn = false; live = k; el.src = u; el.currentTime = pos[k] || 0; fade(LEVEL, .5); sync();
+  } catch { if (want === k) { if (live) el.pause(); live = null; synth(...args); } }
+}
+// key is a file in music/. fresh starts it from the top, otherwise it picks up where it left off.
+export function playMusic(key, world = 0, calm = false, fresh = false) { args = [world, calm]; if (fresh) pos[key] = 0; if (want === key) return; want = key; if (el) swap(key); }
+export const nowPlaying = () => ({ want, live, playing: !!el && !el.paused, t: el?.currentTime || 0, synth: synthOn, gain: tunes?.gain.value });
+const duck = ms => { if (!live || !tunes) return; fade(LEVEL * .45, .15); clearTimeout(duckT); duckT = setTimeout(() => fade(LEVEL, .5), ms); };
+function synth(world = 0, calm = false) {
+  synthOn = true; clearInterval(timer); tune = world; step = 0; let mel = 4, r = world * 7 + 3; const rnd = () => (r = (r * 16807 + 11) % 2147483647) / 2147483647, root = 130.8 * Math.pow(2, ((world * 5) % 12 - 4) / 12), minor = world >= 10; let phrase = [];
   const ms = calm ? 260 : 172 - (world % 4) * 8;
   timer = setInterval(() => {
     if (!ac || !on.music || ac.state !== 'running' || document.hidden) return; const s = step++ % 64, c = CH[(s >> 3) % 8], n = x => root * Math.pow(2, (minor && x % 12 === 4 ? x - 1 : x) / 12), o = { out: music };
@@ -66,6 +83,6 @@ export function playMusic(world = 0, calm = false) {
 let vo; export function voice(t, force, deep) {
   if (!on.voice || !('speechSynthesis' in window)) return; try {
     const s = speechSynthesis; if (s.speaking && !force) return; if (force) s.cancel(); if (!vo) { const v = s.getVoices(); vo = v.find(x => /en-GB/i.test(x.lang) && /daniel|arthur|male|george/i.test(x.name)) || v.find(x => /en-GB/i.test(x.lang)) || v.find(x => /^en/i.test(x.lang)); }
-    const u = new SpeechSynthesisUtterance(t.replace(/[*_]/g, '')); if (vo) u.voice = vo; u.lang = 'en-GB'; u.rate = deep === 2 ? 1.12 : deep ? .9 : 1.02; u.pitch = deep === 2 ? 1.5 : deep ? .35 : .85; s.speak(u);
+    const u = new SpeechSynthesisUtterance(t.replace(/[*_]/g, '')); if (vo) u.voice = vo; u.lang = 'en-GB'; u.rate = deep === 2 ? 1.12 : deep ? .9 : 1.02; u.pitch = deep === 2 ? 1.5 : deep ? .35 : .85; u.onstart = () => duck(9000); u.onend = u.onerror = () => duck(1); s.speak(u);
   } catch {}
 }
