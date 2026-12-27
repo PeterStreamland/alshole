@@ -140,3 +140,15 @@ body.flush #hud{background:radial-gradient(ellipse at center,#ff3b0000 35%,#ff3b
 #top{position:relative;z-index:2}@media(max-width:720px){#top{grid-template-columns:auto 1fr}#clock{grid-area:1/1}#rightbtns{grid-area:1/2;justify-self:end}#goal{grid-area:2/1/3/3}#burn{top:calc(230px + var(--st))}}
 #goal .r span{white-space:normal;text-overflow:clip}
 .card img.decopic{width:170px;height:170px;max-width:100%;object-fit:contain;align-self:center;margin:-6px 0 2px}.shopnote{color:#fff;margin:0 4px 14px;font-size:18px}
+
+/* power-ups: a column down the right-hand edge, under the pause button, each with its name beside it */
+#rightbtns{display:grid;grid-template-columns:auto auto;justify-content:end;justify-items:end;gap:8px}#pows{grid-column:1/3;display:grid;gap:9px;justify-items:end;margin-top:4px}
+.pw{width:auto;display:flex;flex-direction:row-reverse;align-items:center;gap:7px}.pw>span{font-size:14px;padding:3px 9px 4px}
+#size.up{animation:sizeup .7s}@keyframes sizeup{35%{transform:scale(1.22);background:var(--sun)}}#size{transform-origin:0 100%}
+#floats b{white-space:nowrap}
+#tags .bub.cat{max-width:270px;border:4px solid #c96620;padding:7px 14px 8px}#tags .bub.cat.simon{border-color:#efbd84}#tags .bub.cat::before{content:attr(data-who);display:block;font:400 13px/1.2 Chango,sans-serif;color:#a34c10}
+.card img.catpic{height:200px;width:170px;object-fit:contain;align-self:center;margin:-4px 0 4px}
+#goal .t.free{display:block;font-weight:700;color:#1b6b2b}.raty{display:grid;gap:8px;margin:12px 0}.raty p{display:flex;gap:14px;align-items:center;text-align:left;margin:0}.raty i{flex:none;width:44px;height:44px;border-radius:50%;background:#0001;border:3px dashed #0003}.raty .glow{border:0;background:radial-gradient(#fff3b0 25%,#ffc400 60%,#ffc40000 72%)}
+@media(max-width:720px),(max-height:620px){.pw>span{font-size:12px;padding:2px 7px 3px}#pows{gap:7px}}@media(max-height:480px){.pi{width:36px;height:36px}.pi svg{width:21px;height:21px}#pows{gap:4px;margin-top:0}}
+#rightbtns{pointer-events:none}#rightbtns button{pointer-events:auto}
+@media(max-width:720px){#top{grid-template-rows:auto 1fr}#rightbtns{grid-area:1/2/3/3}#goal{grid-area:2/1}}

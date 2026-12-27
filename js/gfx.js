@@ -72,7 +72,7 @@ export function objGeo(id) {
   const b = g.boundingBox, w = b.max.x - b.min.x, l = b.max.z - b.min.z, op = o[5] || {};
   const rx = Math.max(b.max.x, b.max.z), h = b.max.y, s = TIER_R[o[1]] * (op.v || 1) / Math.max(rx, h / 2.1);
   g.scale(s, s, s); g.computeBoundingBox();
-  g.userData = { R: rx * s, H: h * s, tier: o[1], fit: TIER_R[o[1]] * .92, long: o[1] <= 3 && Math.max(w, l) > 1.7 * Math.min(w, l) && h < 1.2 * Math.min(w, l) };   // long: a sausage reads the same from any side, so it can point anywhere
+  g.userData = { R: rx * s, H: h * s, tier: o[1], fit: TIER_R[o[1]] * .92 * (op.f || 1) * (op.f ? op.v || 1 : 1), long: o[1] <= 3 && Math.max(w, l) > 1.7 * Math.min(w, l) && h < 1.2 * Math.min(w, l) };   // long: a sausage reads the same from any side, so it can point anywhere
   return geoCache[id] = g;
 }
 
@@ -201,23 +201,39 @@ export function haloTex() {
 }
 
 /* ---------- cats ---------- */
-export const COATS = { tuxedo: ['23252d', 'fff', '7d4'], ginger: ['e88b32', 'ffe3c2', 'fc3'], tabby: ['8a7558', 'd9c7a5', 'ad5'], black: ['1d1d22', '2a2a31', 'fd3'], white: ['f7f5f0', 'fff', '6bf'], grey: ['8b93a0', 'c9ced6', 'fc6'], tortie: ['4a3428', 'e0903f', 'bd5'] };
+// fur, chest and chin, eyes, stripes, inside of the ears, nose. Simon and Ted are drawn from life.
+export const COATS = {
+  simon: ['efbd84', 'fce6c8', 'b39a3c', 'd99f60', 'f2ab92', 'd97f6c'], ted: ['c96620', 'fff0dc', '9fae4a', '8a3c12', 'e2a184', 'd98c7c'],
+  tuxedo: ['23252d', 'ffffff', '77dd44', '', 'c98a94', '333333'], ginger: ['e88b32', 'ffe3c2', 'ffcc33', 'b5611a', 'f3b59c', 'd97f6c'], tabby: ['8a7558', 'd9c7a5', 'aadd55', '4f3f2b', 'c99a88', 'b06a5c'], black: ['1d1d22', '2a2a31', 'ffdd33', '', '5a4048', '111111'],
+  white: ['f7f5f0', 'ffffff', '66bbff', '', 'f6b8bb', 'ee9aa0'], grey: ['8b93a0', 'c9ced6', 'ffcc66', '69717f', 'c9a0a8', '6a5560'], tortie: ['4a3428', 'e0903f', 'bbdd55', '2a1a12', 'b98078', '6a4038'],
+};
 export function makeCat(coat) {
-  const [m, w, e] = COATS[coat] || COATS.tabby, h = c => c;
-  const fix = s => s.replace(/\bM\b/g, 'aaa').replace(/\bW\b/g, 'bbb').replace(/\bE\b/g, 'ccc');
-  const col = new Map([['aaaaaa', m], ['bbbbbb', w], ['cccccc', e]]);
-  const rc = c => { const k = col.get(c.getHexString()); if (k) c.set('#' + k); };
-  const stripes = coat === 'tabby' || coat === 'ginger' ? ';b 742 0 1.27 -.2 .7 .04 .12;b 742 0 1.27 .15 .7 .04 .12;b 742 0 1.27 -.55 .7 .04 .12' : coat === 'tortie' ? ';s bbb .3 1.1 -.2 .4 .4 .6' : '';
-  const head = y => `s M 0 ${y} .85 .95 .85 .8;k M .28 ${y + .5} .8 .34 .5 .22 0 0 -10;k M -.28 ${y + .5} .8 .34 .5 .22 0 0 10;s W 0 ${y - .16} 1.2 .5 .34 .28;s f8a 0 ${y - .06} 1.34 .12 .09 .08;s E .22 ${y + .1} 1.2 .2 .22 .12;s E -.22 ${y + .1} 1.2 .2 .22 .12;s 111 .22 ${y + .1} 1.255 .07 .19 .06;s 111 -.22 ${y + .1} 1.255 .07 .19 .06;b 333 .22 ${y + .26} 1.22 .28 .06 .06 0 0 -14;b 333 -.22 ${y + .26} 1.22 .28 .06 .06 0 0 14`;
-  const walk = buildGeo(fix(`s M 0 .85 0 .9 .85 1.9;s W 0 .7 .55 .6 .6 .6;c M .27 .3 .55 .24 .6 .24;c M -.27 .3 .55 .24 .6 .24;c M .27 .3 -.55 .24 .6 .24;c M -.27 .3 -.55 .24 .6 .24;s W .27 .08 .6 .3 .18 .36;s W -.27 .08 .6 .3 .18 .36;s W .27 .08 -.5 .3 .18 .36;s W -.27 .08 -.5 .3 .18 .36;${head(1.35)}${stripes}`), true, rc);
-  const sit = buildGeo(fix(`s M 0 .6 -.1 1.5 1.3 1.5;s M 0 1.05 .2 1 1.2 .95;s W 0 .95 .55 .6 .8 .4;s W .3 .12 .7 .36 .22 .5;s W -.3 .12 .7 .36 .22 .5;${head(1.75).replace(/ \.85 \.95/g, ' .5 .95')}`.replace(/(s|k|b) (\S+) (\S+) (\S+) (\.8|1\.2|1\.34|1\.255|1\.22) /g, (_, a, b, c, d, z) => `${a} ${b} ${c} ${d} ${(+z - .35).toFixed(3)} `)), true, rc);
-  const tail = buildGeo(fix('c M 0 .35 0 .18 .7 .18;c M 0 .95 .08 .17 .6 .17 14;s W 0 1.25 .16 .2 .3 .2'), true, rc);
-  const mat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 12, specular: 0x222222 });
-  const G = new THREE.Group(), W = new THREE.Mesh(walk, mat), S = new THREE.Mesh(sit, mat), T = new THREE.Mesh(tail, mat);
-  T.position.set(0, .9, -.85); T.rotation.x = -.5; G.add(W, S, T); G.userData = { W, S, T }; S.visible = false; return G;
+  const [M, W, E, S, I, N] = COATS[coat] || COATS.tabby, simon = coat === 'simon', ted = coat === 'ted';
+  const add = (l, s) => l.push(s), st = (l, s) => S && l.push(s), both = (l, f) => { l.push(f(1), f(-1)); };
+  // the head has its own pivot so it can look up at her
+  const h = []; add(h, `s ${M} 0 0 0 1.06 .92 .92`); both(h, k => `s ${M} ${.27 * k} -.17 .17 .56 .5 .56`);
+  both(h, k => `k ${M} ${.33 * k} .5 -.04 .5 .6 .27 8 0 ${-17 * k}`); both(h, k => `k ${I} ${.33 * k} .45 .05 .33 .43 .17 8 0 ${-17 * k}`); if (simon || ted) both(h, k => `k ${simon ? W : 'e9b184'} ${.435 * k} .8 -.03 .06 .2 .06 0 0 ${-14 * k}`);
+  both(h, k => `s ${W} ${.13 * k} -.2 .43 .32 .25 .24`); add(h, `s ${W} 0 -.34 .36 .34 .24 .28`); add(h, `s ${simon ? W : M} 0 -.02 .43 .24 .34 .2`); add(h, `s ${N} 0 -.1 .55 .13 .09 .08`); add(h, `b 7a4a3c 0 -.2 .555 .02 .1 .02`);
+  both(h, k => `s ${simon ? W : ted ? 'f0c79a' : M} ${.24 * k} .075 .35 .34 .32 .2`); both(h, k => `s 2a1a10 ${.24 * k} .07 .4 .285 .27 .16`); both(h, k => `s ${E} ${.24 * k} .07 .42 .25 .235 .16`); both(h, k => `s 0c0c0c ${.235 * k} .07 .475 ${simon ? .13 : .1} .18 .08`); both(h, k => `s ffffff ${.235 * k + .045} .125 .51 .05 .05 .04`);
+  for (const r of [-8, 4, 15]) both(h, k => `b ffffff ${.47 * k} ${-.2 + r * .006} .4 .56 .012 .012 0 ${22 * k} ${r * k}`);
+  // the tabby M on the forehead, and the cheek stripes
+  st(h, `s ${S} 0 .385 .22 .07 .07 .42 32`); for (const x of [.11, .21]) both(h, k => `s ${S} ${x * k} ${.375 - x * .22} ${.24 - x * .12} .065 .07 .36 34 ${12 * k}`); both(h, k => `s ${S} ${.455 * k} -.02 .2 .07 .06 .36 0 ${36 * k}`); both(h, k => `s ${S} ${.475 * k} -.19 .2 .07 .06 .32 0 ${30 * k}`);
+  if (coat === 'tortie') add(h, `s ${W} .26 .2 .1 .5 .5 .6`);
+  // walking
+  const w = []; add(w, `s ${M} 0 .86 -.05 .92 .9 1.95`); add(w, `s ${M} 0 1 .62 .74 .8 .8`); add(w, `s ${W} 0 .76 .74 .56 .62 .6`); for (const z of [.56, -.6]) { both(w, k => `c ${M} ${.27 * k} .42 ${z} .25 .74 .27`); both(w, k => `s ${simon || !S ? W : ted ? 'dd9355' : W} ${.27 * k} .1 ${z + .06} .3 .2 .4`); both(w, k => S ? `c ${S} ${.27 * k} .44 ${z} .265 .07 .285` : `c ${M} ${.27 * k} .44 ${z} .2 .07 .2`); }
+  for (const z of [-.72, -.45, -.18, .09, .34]) st(w, `c ${S} 0 .885 ${z} ${(.925 * Math.sqrt(1 - ((z + .05) / .975) ** 2)).toFixed(3)} .075 ${(.91 * Math.sqrt(1 - ((z + .05) / .975) ** 2)).toFixed(3)} 90`); if (coat === 'tortie') add(w, `s ${W} .18 1.05 -.3 .6 .5 .8`);
+  // sat bolt upright with his front paws together, like the photograph
+  const s = []; add(s, `s ${M} 0 .55 -.22 1.32 1.08 1.32`); add(s, `s ${M} 0 1.02 .08 .96 1.35 .92`); add(s, `s ${W} 0 1.24 .32 .66 .72 .5`); both(s, k => `s ${M} ${.47 * k} .4 .02 .48 .74 .95`); both(s, k => `c ${M} ${.17 * k} .5 .46 .27 .92 .27`); both(s, k => `s ${simon || !S ? W : ted ? 'dd9355' : W} ${.17 * k} .1 .56 .32 .2 .42`); both(s, k => `s ${simon || !S ? W : ted ? 'dd9355' : W} ${.5 * k} .1 .42 .3 .2 .42`);
+  for (const y of [.42, .64, .82]) both(s, k => S ? `c ${S} ${.17 * k} ${y} .46 .285 .05 .285` : `c ${M} ${.17 * k} ${y} .46 .2 .05 .2`); for (const [y, r, z] of [[.5, 1.33, -.22], [.76, 1.235, -.215], [1, .985, .02], [1.24, .925, .06], [1.42, .79, .075]]) st(s, `c ${S} 0 ${y} ${z} ${r} .06 ${r}`); if (coat === 'tortie') add(s, `s ${W} .3 .8 -.4 .7 .7 .7`);
+  const t = []; for (let i = 0; i < 9; i++) add(t, `s ${i === 8 && !S ? W : S && i % 2 ? S : i === 8 && simon ? W : M} 0 ${(.1 + i * .17).toFixed(2)} ${(-.0045 * i * i * 1.6).toFixed(3)} ${.25 - Math.abs(i - 5) * .008} .27 ${.25 - Math.abs(i - 5) * .008}`);
+  const mat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 10, specular: 0x1a1a1a }), G = new THREE.Group();
+  const mesh = l => { const g = buildGeo(l.filter(x => !x.includes('  ')).join(';')); g.translate(...g.userData.off.map(v => -v)); const m = new THREE.Mesh(g, mat); G.add(m); return m; }, H = mesh(h), wk = mesh(w), sit = mesh(s), T = mesh(t);
+  G.userData.pose = (sat, time) => {
+    wk.visible = !sat; sit.visible = sat; H.position.set(0, sat ? 1.95 : 1.42, sat ? .3 : .98); H.rotation.set(sat ? -.62 + Math.sin(time * .7) * .1 : -.28, sat ? Math.sin(time * .45) * .4 : 0, sat ? Math.sin(time * .9) * .09 : 0); H.scale.setScalar(1.12);
+    if (sat) { T.position.set(.45, .16, -.62); T.rotation.set(-1.45, 0, -.9 + Math.sin(time * 1.6) * .35); } else { T.position.set(0, 1.02, -.92); T.rotation.set(-.5, 0, Math.sin(time * 3) * .3); }
+  };
+  G.userData.pose(true, 0); return G;
 }
-
-/* ---------- Count Cappy: rides a hoover, wears the curtains ---------- */
 export function makeCappy() {
   const G = new THREE.Group(), str = OBJ.cappy[4], body = buildGeo(str.slice(0, str.lastIndexOf(';')), true), o = body.userData.off;
   G.add(new THREE.Mesh(body, new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 40, specular: 0x222222 })));
@@ -232,6 +248,11 @@ let tr, ts, tc; const tcache = {};
 export function decoThumb(topi, jewel, rim) {
   const key = 'd*' + topi + jewel + rim[0]; if (tcache[key]) return tcache[key]; thumb('pea');
   try { const g = dress(makeHole(rim), topi, jewel); sizeHole(g, 1, 0); g.userData.ring.children[0].visible = false; g.add(new THREE.Mesh(new THREE.RingGeometry(1, 2.5, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: jewel === 'none' ? 0xd9c9a8 : 0x2f6f8f }))); ts.add(g); tr.setSize(260, 260, false); tc.position.set(0, 9.9, 4.2); tc.lookAt(0, 0, -.12); tr.render(ts, tc); tcache[key] = tr.domElement.toDataURL(); tr.setSize(160, 160, false); ts.remove(g); g.traverse(o => { o.material?.dispose?.(); if (o.geometry && !o.geometry.userData.tier) o.geometry.dispose(); }); } catch { tcache[key] = ''; }
+  return tcache[key];
+}
+export function catThumb(coat) {
+  const key = 'cat*' + coat; if (tcache[key]) return tcache[key]; thumb('pea');
+  try { const g = makeCat(coat); g.userData.pose(true, 0); g.rotation.y = .42; ts.add(g); tr.setSize(340, 400, false); tc.aspect = .85; tc.updateProjectionMatrix(); tc.position.set(0, 3.1, 7.6); tc.lookAt(0, 1.32, 0); tr.render(ts, tc); tcache[key] = tr.domElement.toDataURL(); tr.setSize(160, 160, false); tc.aspect = 1; tc.updateProjectionMatrix(); ts.remove(g); g.traverse(o => { o.material?.dispose?.(); o.geometry?.dispose(); }); } catch { tcache[key] = ''; }
   return tcache[key];
 }
 export function thumb(id, gold) {

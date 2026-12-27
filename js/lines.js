@@ -149,7 +149,7 @@ export const RIMS = [
 ["watermelon","Juicy","Spit the pips out.",1500,"#2f9e44","#c0f0a8","#ff4d5e","stripe"],
 ["galaxy","Black Hole","Light goes in. Socks go in.",2200,"#7c3aed","#22d3ee","#0a0220","sparkle"],
 ["gold","24 Carat Gash","Expensive tastes, roomy handbag.",3500,"#ffd23f","#fff1a8","#8a5a00","sparkle"],
-["simonrim","Simon's Rim","Cat hair on everything, including this.",2500,"#22242a","#ffffff","#3f7d3a","quarter"],
+["simonrim","Simon's Rim","Cat hair on everything, including this.",2500,"#efbd84","#fff3e0","#b5744a","quarter"],
 ["tedrim","Ted's Rim","Ted has rubbed his face on it. It's Ted's now.",2500,"#f08c2e","#ffe0b8","#6b3410","stripe"],
 ["lava","Volcanic","See a doctor.",4000,"#2b1512","#ff4d00","#ffae00","glow"],
 ["rainbow","Fabulous","Everyone's welcome.",3000,"#ff4d6d","#4dabf7","#ffd43b","rainbow"],
@@ -188,7 +188,19 @@ export const ACH = [
 export const DAILY_TASKS = [["ate","Swallow {n} things",[150,250,400]],["wins","Win {n} levels",[2,3,4]],["rivals","Swallow {n} rival holes",[2,4,6]],["corks","Pop out {n} corks",[2,3,5]],["queefs","Queef {n} times",[1,2,3]],["treats","Find {n} bags of cat treats",[2,3,4]],["bigs","Swallow {n} really big things",[8,14,20]],["runs","Play Bottomless {n} times",[1,1,2]],["stars","Earn {n} stars",[4,6,8]]];
 
 export const LOADING = ["Warming the rim","Buttering the edges","Asking {simon} to move","Asking {ted} to move","Dusting","Counting the canyon","Hiding this from your mother","Loosening","Checking for bats"];
-export const CATSAY = { sit:["Mine now.","No.","I live here.","Warm.","What."], off:["Disgusting.","I've seen the abyss.","Grim.","I'm telling {him}.","Dinner?"], idle:["...","Judging.","Seen worse. Just.","Feed me."] };
+// Ted thinks about food. Simon thinks about his balls.
+export const CATSAY = {
+  simon: {
+    idle:["I'd like to play with my fluffy balls in here.","I dropped a fluffy ball down there on Tuesday. I can still hear it rolling.","Lovely and roomy. I could get all my balls in at once.","Has anyone seen my balls? The fluffy ones. Not the ones the vet took.","If I push my ball in, will you push it back out? Like last time?","It's like a cat tunnel. But friendlier.","I'd have a lovely little roll about in that.","Throw a ball in, {al}. Go on. I'll fetch. I won't, but go on.","My balls would echo in there.","I only want to dangle my string in it.","That's the best box I've ever seen, and it hasn't even got sides.","I've lost three balls in there, and I regret nothing.","May I bat something round the rim? Just once? Just for hours?","It's bigger than the airing cupboard. It's WARMER than the airing cupboard.","I'm not staring. I'm just cream and curious."],
+    sit:["Mine now. I've brought my balls.","Oh, it's warm. I may never play again.","If I fits, I sits. And I only just fits.","Shh. I'm being a lid.","My fluffy bits are keeping you cosy."],
+    off:["My balls have gone cold.","I'm off to find something round.","I'll be back. With bigger balls.","That tickled my undercarriage."],
+    help:["Bat bat bat. In it goes!","It looked like a ball. Sort of.","Oops. I was playing.","Anything's a ball if you hit it hard enough."] },
+  ted: {
+    idle:["Hmm, I'd gobble my treats in here.","You could fit a whole salmon in there. I've measured. With my mind.","Is that hole for food? Is it food? Is it dinner?","I'd have my breakfast in there. And my second breakfast.","I smell tuna. I'm saying nothing. I'm just saying I smell tuna.","Hmm. You've swallowed everything but you've not swallowed my dinner. Thank you.","If a treat went in there, I'd go in after it. No rope.","I'd lick that bowl clean.","We are very alike, {al}. We both finish the lot.","I had six dinners today, and I'm STILL impressed.","Do you do gravy?","I'd put my whole face in there for one prawn.","That's not a hole. That's a very ambitious food bowl.","{him} says I'm on a diet. {him} is a liar.","Budge up. I'll have what she's having."],
+    sit:["Table for one, please.","I live here now. Bring chicken.","Just warming the plate.","This is where the treats come out, isn't it?","I'm not heavy. I'm full."],
+    off:["No treats in there. I checked thoroughly.","Lovely. Four stars. No gravy.","I've left you some ginger bits. For flavour.","Dinner?"],
+    help:["Fetched. That'll be one prawn.","I didn't even lick it. I did lick it.","You owe me a treat. I'm counting.","I found you a big one. Now find ME a big one."] },
+};
 
 // The hole itself, shouting for itself. Shown in a bubble over the rim.
 export const HOLE = {
@@ -204,6 +216,8 @@ export const HOLE = {
   wall:["Ooh, there's MORE? Get out of me way!","Look at all that! I'm dribbling!","Oh, I'm going to be SO sore tomorrow."],
 };
 // When a wall comes down and the map gets bigger. {place} is where she's got to.
+// what's past the end of everything
+export const LOOP = ["You've gone clean off the edge of the universe, my darling, and it turns out it was on somebody's worktop. Welcome to a much bigger kitchen.","That was everything there is, gorgeous. And outside it? A kitchen. A colossal one. Mind the crumbs.","So that's what's past the end of the universe. Lino."];
 export const WALLS = ["The wall's gone, my darling! There's a whole lot more out there, and it's all for you. Welcome to {place}.","That was only starters, gorgeous. Main course is {place}.","No wall can hold a hole like yours. On to {place}!","Down it comes! {place} has just seen you, and it's gone weak at the knees.","That was just the tip, {al}, my love. Here's {place}."];
 export const NEXTJOB = ["That was lovely, sweetheart. One more little job?","Gorgeous work. While you're warm, darling.","Perfect. Give it a wipe and let's go again, my love.","You've still got room, angel. You've always got room."];
 

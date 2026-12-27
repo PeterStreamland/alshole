@@ -99,7 +99,7 @@ export const OBJECTIVES = {
   combo:  { n:'No breathing', d:'Build huge combos. Keep swallowing, do not stop.' },
   avoid:  { n:'Allergies', d:'Fill the list, but every banned item costs you 5 seconds.' },
   seek:   { n:'Have you looked properly?', d:'He has lost three things. They are lying about somewhere obvious.' },
-  ration: { n:'Quality, not quantity', d:'You have a limited number of swallows. Make them big ones.' },
+  ration: { n:'Quality, not quantity', d:'Only the glowing things count, and you get 50 of them. The bigger they are, the faster you fill up. Little bits are free, so eat as many as you like to get wider.' },
   exact:  { n:'Say when', d:'Fill up to the line and hold it there for 2 seconds. Go over and you will burp some out.' },
   herd:   { n:'Catch them', d:'They can walk. They have seen you. They are not keen.' },
   rival:  { n:'Hole versus hole', d:'Swallow more than the other hole before time runs out.' },
