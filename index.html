@@ -20,9 +20,9 @@
 <canvas id="c" aria-label="Game"></canvas>
 <div id="hud" hidden>
   <div id="top">
-    <div id="goal"></div>
+    <div id="goalbox"><div id="goal"></div><button id="gtog" aria-label="Hide the goal"><span>Goal</span><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></div>
     <div id="mid"><div id="clock"><b>0:00</b><i><u></u></i></div><div id="size" aria-label="Hole size"><span></span><i><u></u></i></div></div>
-    <div id="rightbtns"><button class="rb" id="panic" aria-label="Panic button">Panic</button><button class="rb" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><div id="pows"></div></div>
+    <div id="rightbtns"><button class="rb" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><div id="pows"></div></div>
   </div>
   <div id="burn" hidden><b></b><span>ON FIRE! FIND WATER!<i><u></u></i></span></div><div id="part" hidden role="status"></div><div id="got" hidden role="status"></div><div id="combo"></div><div id="floats"></div><div id="tags"></div>
   <div id="say" role="status"></div>
@@ -32,7 +32,6 @@
 <div id="modal"></div><div id="adhost"></div>
 <div id="stick" hidden><i></i></div>
 <div id="load"><div class="lhole"></div><p>Warming the rim</p></div>
-<div id="knit" hidden></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

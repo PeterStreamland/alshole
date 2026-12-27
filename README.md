@@ -14,8 +14,6 @@ A very rude 18+ game about a hole that keeps getting bigger. Drag it about, swal
 - Ten rare peculiar events, breaking news, and texts from a husband who is not getting any.
 - Twenty joke adverts, all beatable. Each shows a way out after 40 seconds, and Settings has an off switch.
 
-The panic button (triangle, top right) turns the screen into a knitting pattern. Double-tap to come back.
-
 ## Make it personal
 
 Open `js/config.js`. Names, cat colours, what he looks like (`himLook`), your own narrator lines and your own texts all live there. Names and cat colours can also be changed in the game's Settings.
