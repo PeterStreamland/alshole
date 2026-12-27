@@ -34,9 +34,12 @@ const pay = n => { S().coins += Math.round(n); };
 const under = c => { document.documentElement.style.setProperty('--under', c); $('meta[name=theme-color]').content = c; };
 const phone = () => !!stage?.phone;     // small screen: fewer words over the top of the game
 let sayT = 0, sayP = 0, calmT = 0, lastSay = {};
+// Phones get one pop-up at a time. Chatter also has to wait until it's been quiet for a good while.
+const showing = () => !$('#got').hidden || !$('#part').hidden || $('#say').classList.contains('on') || !!document.querySelector('.tv,.sms');
+const chat = ms => { if (!phone()) return true; const n = performance.now(); if (n < calmT || showing() || document.querySelector('.bub,#corked,#burn:not([hidden])')) return false; calmT = n + ms + 28000; return true; };
 function say(key, x = {}, prio = 1, img) {
   const now = performance.now(); if (now < sayT && prio <= sayP) return; const list = Array.isArray(key) ? key : key === 'mid' || key === 'small' ? [...T.SAY[key], ...CONFIG.extraNarrator] : T.SAY[key]; let s; let k = 0; do s = pick(list); while (s === lastSay[key] && list.length > 1 && k++ < 5); lastSay[key] = s;
-  const t = fill(s, x), el = $('#say'); if (phone() && prio < 3) { if (now < calmT) { sayT = now + 1500 + t.length * 42; voice(t); return; } calmT = now + 16000; }     // chit-chat: now and then, not for every pea
+  const t = fill(s, x), el = $('#say'); if (phone() && playing) { const idle = prio < 3 || /^New in/.test(x.sub || ''); if (idle ? !chat(1500 + t.length * 42) : prio < 5 && (!$('#part').hidden || !$('#got').hidden)) { sayT = now + 1500 + t.length * 42; voice(t, prio >= 3); return; } document.querySelectorAll('.bub').forEach(b => b.remove()); }
   el.innerHTML = (img ? `<img src="${thumb(img)}" alt="">` : '') + esc(t) + (x.sub ? `<small>${esc(x.sub)}</small>` : ''); el.classList.add('on'); sayP = prio; const d = 1500 + t.length * 42; sayT = now + d; clearTimeout(say.t); say.t = setTimeout(() => { el.classList.remove('on'); sayP = 0; }, d); voice(t, prio >= 3);
 }
 function sms(t, who) { if (!S().set.texts) return; const d = document.createElement('div'); d.className = 'sms'; d.innerHTML = `<b>${esc(who || S().set.him)}</b>${F(t)}`; $('#texts').append(d); while ($('#texts').children.length > 3) $('#texts').firstChild.remove(); sfx('text'); stat('texts'); setTimeout(() => { d.classList.add('bye'); setTimeout(() => d.remove(), 300); }, 6500); }
@@ -63,7 +66,7 @@ async function start(cfg) {
 }
 const tuneFor = c => c.paint ? 'paint' : c.mode === 'arena' ? 'rivals' : c.mode === 'zen' ? 'zen' : c.world.id;
 function begin(cfg) {
-  bag = {}; playing = true; game.paused = false; $('#hud').hidden = false; $('#combo').classList.remove('on'); sayT = 0; texT = 25 + Math.random() * 35; newsT = 18 + Math.random() * 25; playMusic(tuneFor(cfg), Math.max(0, WORLDS.indexOf(cfg.world)), cfg.mode === 'zen', true); drawPows(); foldGoal(S().goalShut); goal(true); say(cfg.paint ? T.RED.go : cfg.boss ? 'boss' : 'start'); redT = 9; plan(cfg);
+  bag = {}; playing = true; game.paused = false; $('#hud').hidden = false; $('#combo').classList.remove('on'); sayT = 0; texT = 25 + Math.random() * 35; newsT = 18 + Math.random() * 25; playMusic(tuneFor(cfg), Math.max(0, WORLDS.indexOf(cfg.world)), cfg.mode === 'zen', true); drawPows(); goal(true); say(cfg.paint ? T.RED.go : cfg.boss ? 'boss' : 'start'); redT = 9; plan(cfg);
   if (!cfg.paint) for (const c of game.cats) if (c.lvl && !S()['told' + c.i]) { S()['told' + c.i] = 1; got(`<img src="${catFace(c.coat)}" alt="">`, c.i ? '#f3c79c' : '#fff0dc', 'New: he works when you call him', c.name, T.CATJOB[c.i], phone() ? 'Tap him, or his button at the bottom.' : 'Tap him, or his button on the right.'); }
 }
 const box = (h, cls = '') => { const m = $('#modal'); m.innerHTML = `<div class="box ${cls}">${h}</div>`; return m.firstChild; };
@@ -91,7 +94,7 @@ function event(k, a, b) {
   switch (k) {
     case 'swallow': {
       const o = a, id = o.id; sfx('gulp', o.tier, g.combo); if (navigator.vibrate) navigator.vibrate(o.tier * 6); bag[id] = (bag[id] || 0) + 1; const ra = cfgNow.goal.type === 'ration' && g.cfg.goal.type === 'ration' && !o.spec ? g.cfg.goal : null; float(ra ? ra.counts(o) ? 'COUNTS! ' + ra.left + ' left' : 'free' : '+' + b, g.me.x + (Math.random() - .5) * g.me.r, g.me.z - g.me.r * .6, ra ? ra.counts(o) : o.tier >= 5);
-      const c = $('#combo'); if (g.combo >= 5 && (!phone() || g.combo % 25 === 0)) { c.textContent = g.combo + ' ' + (g.combo > 120 ? 'YOU GODDESS' : g.combo > 80 ? 'MAGNIFICENT' : g.combo > 50 ? 'OH DARLING' : g.combo > 30 ? 'GORGEOUS' : g.combo > 15 ? 'OOH YES' : 'in a row'); c.classList.add('on'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); clearTimeout(c.t); if (phone()) c.t = setTimeout(() => c.classList.remove('on'), 1300); }
+      const c = $('#combo'); if (g.combo >= 5 && (!phone() || g.combo % 50 === 0)) { c.textContent = g.combo + ' ' + (g.combo > 120 ? 'YOU GODDESS' : g.combo > 80 ? 'MAGNIFICENT' : g.combo > 50 ? 'OH DARLING' : g.combo > 30 ? 'GORGEOUS' : g.combo > 15 ? 'OOH YES' : 'in a row'); c.classList.add('on'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); clearTimeout(c.t); if (phone()) c.t = setTimeout(() => c.classList.remove('on'), 1300); }
       if (id === 'treat') { S().treats++; stat('treats'); sfx('coin'); float('CAT TREATS', g.me.x, g.me.z, 1); say([`Cat treats! ${cats()[0].name} and ${cats()[1].name} are suddenly very interested.`], { sub: `You have ${S().treats}. Spend them in The Management to make the cats help you.` }, 2, 'treat'); break; }
       if (id === 'mystery') { mystery(); break; }
       if (o.wat) { if (Math.random() < .5) say([OBJ[id][3]], {}, 2, id); break; }
@@ -113,7 +116,7 @@ function event(k, a, b) {
     case 'ruined': { sfx('splat'); bag[a.id] = (bag[a.id] || 0) + 1; stat('victims'); stat('p_' + a.id); if (a.mv) sfx('scream'); float('+' + a.bp * 2, a.x, a.z, a.tier >= 5); if ((a.mv || a.tier >= 5) && performance.now() > redS) { redS = performance.now() + 2600; bubble(a.x, a.z, OBJ[a.id][3]); } else if (Math.random() < .06) say(T.RED.hit, { obj: OBJ[a.id][0] }, 1); break; }
     case 'dusty': stat('dusty'); say('idle', {}, 2); break;
     case 'low': sfx('low'); say('low', {}, 2); break;
-    case 'plug': sfx('plug'); say('plug', {}, 3, 'cork'); break; case 'nocork': sfx('pop'); stat('corks'); float('CORKSCREWED', g.me.x, g.me.z, 1); break; case 'wiggle': sfx('tick'); break; case 'unplug': sfx('pop'); stat('corks'); say('unplug', {}, 3); break;
+    case 'plug': sfx('plug'); if (!phone()) say('plug', {}, 3, 'cork'); break; case 'nocork': sfx('pop'); stat('corks'); float('CORKSCREWED', g.me.x, g.me.z, 1); break; case 'wiggle': sfx('tick'); break; case 'unplug': sfx('pop'); stat('corks'); say('unplug', {}, 3); break;
     case 'banned': sfx('bad'); stat('banned'); float('-5 seconds', g.me.x, g.me.z, 1); say('banned', {}, 3, a.id); break; case 'burp': sfx('burp'); say('burp', {}, 3); break;
     case 'comboHit': sfx('win'); float('YES', g.me.x, g.me.z, 1); say('combo', {}, 2); break;
     case 'eatRival': sfx('gulp', 7); sfx('win'); stat('rivals'); say('eatrival', { sub: 'Swallowed: ' + a.name }, 3); break; case 'eaten': sfx('lose'); say('eaten', { obj: a.name }, 3); break;
@@ -134,16 +137,16 @@ function event(k, a, b) {
 }
 /* ---------- the hole speaks for itself ---------- */
 let holeT = 0;
-function hole(key, force) { const now = performance.now(); if (now < holeT && !force) return; const t = fill(pick(T.HOLE[key])), ms = 1300 + t.length * 45; $('#tags').querySelector('.hole')?.remove(); const e = document.createElement('b'); e.className = 'bub hole'; e.textContent = t; $('#tags').append(e); setTimeout(() => e.remove(), ms); holeT = now + ms + (force ? 500 : phone() ? 26000 : 9000); voice(t, !!force, 2); }
+function hole(key, force) { const now = performance.now(); if (now < holeT && !force) return; const t = fill(pick(T.HOLE[key])), ms = 1300 + t.length * 45; if (phone() && (force ? showing() : !chat(ms))) { holeT = now + 3000; voice(t, !!force, 2); return; } $('#tags').querySelector('.hole')?.remove(); const e = document.createElement('b'); e.className = 'bub hole'; e.textContent = t; $('#tags').append(e); setTimeout(() => e.remove(), ms); holeT = now + ms + (force ? 500 : 9000); voice(t, !!force, 2); }
 const finBub = (x, z, t, ms, me) => { $('#tags').querySelectorAll('.bub').forEach(e => e.remove()); const e = bubble(x, z, t, ms); if (me) { e.classList.add('hole'); e.classList.add('fix'); } };
 let burnT = 0, redT = 9, redS = 0; const hole2 = () => { const now = performance.now(); if (now < holeT) return; T.HOLE.red = T.RED.hole; hole('red', true); holeT = now + 7000; };
 function fireEvent(k, a) {
-  if (k === 'burn') { sfx('fire'); stat('burns'); hole('burn', true); burnT = 4.2; say(['Water! Follow the BLUE arrow! Fifteen seconds!'], { sub: OBJ[a.id][0] + ' was on fire' }, 4, 'hydrant'); }
+  if (k === 'burn') { sfx('fire'); stat('burns'); hole('burn', true); burnT = phone() && S().toldFire ? .6 : 4.2; if (!phone() || !S().toldFire) say(['Water! Follow the BLUE arrow! Fifteen seconds!'], { sub: OBJ[a.id][0] + ' was on fire' }, 4, 'hydrant'); S().toldFire = 1; }
   else if (k === 'quench') { sfx('steam'); stat('quenched'); pay(15); hole('quench', true); float('+15', game.me.x, game.me.z, 1); }
   else if (k === 'spray') { sfx('sneeze'); sfx('queef'); stat('sprays'); hole('spray', true); say(['Too late. {n} things have just come back out of you, on fire.'], { n: C.words(a) }, 4); }
   else if (k === 'soaked') { sfx('steam'); hole('soaked'); } else { sfx('steam'); hole('fizzle', true); }
 }
-function banner(top, title, d) { const b = $('#part'); b.innerHTML = `<small>${esc(top)}</small><h2>${esc(title)}</h2><p>${esc(d)}</p>`; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); clearTimeout(banner.t); banner.t = setTimeout(() => b.hidden = true, 5200); }
+function banner(top, title, d) { const b = $('#part'); if (phone()) $('#say').classList.remove('on'); b.innerHTML = `<small>${esc(top)}</small><h2>${esc(title)}</h2><p>${esc(d)}</p>`; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); clearTimeout(banner.t); banner.t = setTimeout(() => b.hidden = true, 5200); }
 function jobText(G) { const o = OBJECTIVES[G.type] || OBJECTIVES.collect; return [G.type === 'hunt' ? 'Eat ' + G.name : G.type === 'boss' ? game.w.bossName : o.n, o.d]; }
 function stageEvent(i, same) {
   const g = game, G = g.cfg.goal, zen = G.type === 'zen', w = g.cfg.ringWorlds[i], place = w.id === g.cfg.ringWorlds[i - 1]?.id ? w.place : w.name; goal(true); drawPows();
@@ -199,7 +202,7 @@ function incidents() {
   <h2 style="color:#fff;margin:22px 0 10px">Peculiar things that have happened</h2><div class="grid">${Object.entries(C.EVENTS).map(([k, e]) => `<div class="card ${s.odd[k] ? 'done' : 'un'}"><h3>${s.odd[k] ? e.n : '???'}</h3>${s.odd[k] ? e.d + `<span class="per">${s.odd[k] === 1 ? 'Once' : s.odd[k] + ' times'}</span>` : 'Hasn\'t happened yet. It will.'}</div>`).join('')}</div>`, 'Things nobody could have predicted, written down in case there\'s an inquest.');
   document.querySelectorAll('[data-h]').forEach(b => b.onclick = () => story(null, +b.dataset.h));
 }
-let catT = 0; function catSay(c, k) { const now = performance.now(); if (k === 'idle' && now < catT) return; const t = pick(T.CATSAY[c.i ? 'ted' : 'simon'][k]), ms = 1500 + t.length * 45, e = (document.querySelectorAll('.bub.cat').forEach(x => x.remove()), bubble(c.x, c.z, t, ms)); e.style.left = Math.max(145, Math.min(parseFloat(e.style.left), innerWidth - 300)) + 'px'; e.classList.add('cat', c.i ? 'ted' : 'simon'); e.dataset.who = c.name; catT = now + ms + (phone() ? 25000 : 5000); }
+let catT = 0; function catSay(c, k) { const now = performance.now(); if (k === 'idle' && now < catT) return; if (phone() && !['there', 'big', 'none'].includes(k) && !chat(3500)) return; const t = pick(T.CATSAY[c.i ? 'ted' : 'simon'][k]), ms = 1500 + t.length * 45, e = (document.querySelectorAll('.bub.cat').forEach(x => x.remove()), bubble(c.x, c.z, t, ms)); e.style.left = Math.max(145, Math.min(parseFloat(e.style.left), innerWidth - 300)) + 'px'; e.classList.add('cat', c.i ? 'ted' : 'simon'); e.dataset.who = c.name; catT = now + ms + 5000; }
 function mystery() {
   sfx('coin'); const left = T.RARE.map((_, i) => i).filter(i => !S().rares.includes(i));
   if (left.length && Math.random() < .4) { const i = pick(left), r = T.RARE[i]; S().rares.push(i); pay(150); got(`<img src="${thumb(r[1], true)}" alt="">`, '#e0a100', 'Mystery box: rare find!', fill(r[0]), fill(r[2]), 'Kept in your collection. +150 coins'); voice(fill(r[2]), true); confetti(30); } else if (Math.random() < .7) gotPow(pick(Object.keys(T.POWERS)), 'Mystery box: free power-up!'); else { const c = 60 + Math.random() * 120 | 0; pay(c); got('<span class="coin"></span>', '#e0a100', 'Mystery box', c + ' Clunge Coins', 'Warm from the box. Spend them in the shop, you gorgeous thing.'); }
@@ -236,7 +239,28 @@ function goalText(g, G) {
     default: return 'Swallow everything on this list';
   }
 }
-const foldGoal = v => { $('#goalbox').classList.toggle('shut', !!v); $('#gtog').setAttribute('aria-label', v ? 'Show the goal' : 'Hide the goal'); };
+// On a phone it's a row of little pictures with a ring round each that fills up. The number is how many are left. Tap for the words.
+const ring = (p, inner, label = '', c = '') => `<span class="ch ${c}" style="--p:${Math.round(clamp01(p) * 100) / 100}"><i>${inner}</i>${label !== '' ? `<b>${label}</b>` : ''}</span>`, clamp01 = v => Math.max(0, Math.min(1, v || 0));
+function goalRings(g, G) {
+  const im = i => `<img src="${thumb(i)}" alt="">`, tx = t => `<em class="${['', '', '', 'md', 'sm', 'sm'][String(t).length] || (String(t).length > 5 ? 'sm' : '')}">${t}</em>`, pc = v => Math.floor(clamp01(v) * 100) + '%';
+  switch (G.type) {
+    case 'order': { const c = G.items.findIndex(i => !i.got); return c < 0 ? '' : ring(c / G.items.length, im(G.items[c].id), G.items.length - c, 'k-big') + G.items.slice(c + 1, c + 4).map(i => `<span class="nx">${im(i.id)}</span>`).join(''); }
+    case 'size': case 'runs': { const p = (g.me.n + g.prog()) / G.size; return ring(p, tx(pc(p)), G.type === 'runs' ? 'Depth ' + (g.cfg.depth + 1) : fmtW(2 * R0 * Math.pow(STEP, G.size) * g.w.scale)); }
+    case 'clear': { const p = Math.max(0, g.n.ate - (G.from || 0)) / (G.tot || g.n.total) / G.pct; return ring(p, tx(pc(p))); }
+    case 'paint': { const p = g.P?.cov || 0; return ring(p, tx(pc(p)), G.marks.map(m => p >= m ? '★' : '☆').join(''), 'k-red'); }
+    case 'k-big': return ring(G.got / G.n, G.pic ? im(G.pic) : tx('BIG'), G.n - G.got);
+    case 'hunt': { const o = g.holes.find(x => !x.me && !x.cappy), up = o && !o.dead && g.me.r > o.r * 1.12; return ring(G.got / G.n, tx(`${G.got}/${G.n}`), !o || o.dead ? 'Wait' : up ? 'GET HER' : 'Get wider', up ? 'k-go' : ''); }
+    case 'combo': return ring(g.combo / G.combo, tx(Math.min(g.combo, G.combo)), `${G.hits}/${G.want}`);
+    case 'ration': return ring(G.got / G.pts, tx(pc(G.got / G.pts)), G.left + ' left');
+    case 'exact': { const on = G.got >= G.lo && G.got <= G.hi; return ring(G.got / G.lo, tx(on ? 'HOLD' : pc(G.got / G.lo)), '', on ? 'k-go' : G.got > G.hi ? 'k-red' : ''); }
+    case 'quick': return ring(g.n.ate / G.n, tx(Math.max(0, G.n - g.n.ate)));
+    case 'boss': { const b = g.boss; return !b ? '' : b.got < b.need ? ring(b.got / b.need, im('butter'), b.need - b.got) : ring(g.me.r / b.fit, im(b.id), g.me.r >= b.fit ? 'GET IT' : pc(g.me.r / b.fit), g.me.r >= b.fit ? 'k-go' : ''); }
+    case 'rival': case 'arena': { const r = g.rank(), i = r.indexOf(g.me), o = r[i ? 0 : 1], d = o ? g.me.pts - o.pts : 0; return ring(o ? g.me.pts / Math.max(1, g.me.pts, o.pts) : 1, tx(['1st', '2nd', '3rd'][i] || i + 1 + 'th'), (d < 0 ? '-' : '+') + nf(Math.abs(d)), i ? '' : 'k-go'); }
+    case 'daily': { const m = G.medals.find(x => g.n.pts < x) || G.medals.at(-1); return ring(g.n.pts / m, tx(g.n.pts < 1000 ? g.n.pts : (g.n.pts / 1000).toFixed(1) + 'k'), G.medals.map(x => g.n.pts >= x ? '★' : '☆').join('')); }
+    case 'zen': return ring(g.n.ate / g.n.total, tx(pc(g.n.ate / g.n.total)));
+    default: { const l = G.items.length > 6 ? G.items.filter(i => i.got < i.n).slice(0, 6) : G.items; return l.map(i => ring(i.got / i.n, im(i.id), i.got < i.n ? i.n - i.got : '✓', i.got < i.n ? '' : 'k-ok')).join('') + (G.ban ? ring(0, im(G.ban), 'NO', 'k-no') : ''); }
+  }
+}
 function goal(full) {
   const g = game, G = g.cfg.goal, el = $('#goal'), im = i => `<img src="${thumb(i)}" alt="">`, small = innerWidth < 720 || innerHeight < 620; let h = '';
   const bar = (p, a, b) => `<span class="bar"><u style="width:${Math.min(100, Math.max(0, p) * 100)}%"></u>${a != null ? `<em style="left:${a * 100}%;width:${(b - a) * 100}%"></em>` : ''}</span>`, line = (p, t, a, b) => `<div class="ln">${bar(p, a, b)}<b>${t}</b></div>`;
@@ -258,10 +282,9 @@ function goal(full) {
     case 'zen': h = line(g.n.ate / g.n.total, `${g.n.total - g.n.ate} left`); break;
     default: { const todo = G.items.filter(i => i.got < i.n), max = small ? 3 : 5, dn = G.items.length - todo.length; h = todo.slice(0, max).map(i => row(i.id, i.n, i.got)).join('') + (todo.length > max || dn ? `<span class="t">${[todo.length > max ? `and ${todo.length - max} more` : '', dn ? `${dn} done` : ''].filter(Boolean).join(', ')}</span>` : '') + (G.ban ? `<div class="r ban">${im(G.ban)}<span>${esc(OBJ[G.ban][0])}</span><b>NO!</b></div>` : ''); }
   }
-  h = `<div class="do">${esc(goalText(g, G))}</div>` + h;
+  const words = performance.now() < (goal.words || 0); h = phone() ? `<div class="chs">${goalRings(g, G)}</div>${words ? `<div class="do">${esc(goalText(g, G))}</div>` : ''}` : `<div class="do">${esc(goalText(g, G))}</div>` + h;
   if (g.halfs.length > 1) h += `<span class="rings" aria-label="Part ${g.done + 1} of ${g.halfs.length}">${g.halfs.map((_, i) => `<i class="${i < g.done ? 'd' : i === g.done ? 'c' : ''}"></i>`).join('')}</span>`;
-  if (goal.flash) { goal.flash = 0; if (S().goalShut) { foldGoal(false); clearTimeout(goal.t); goal.t = setTimeout(() => foldGoal(S().goalShut), 6000); }     // folded away? Show her the new job, then tuck it back
-    el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); }
+  if (goal.flash) { goal.flash = 0; el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); }
   if (h !== goal.h || full) { goal.h = h; el.innerHTML = h; }
 }
 function hud(dt) {
@@ -378,7 +401,7 @@ function settings() {
   $('#her').onchange = e => { s.her = e.target.value.trim() || 'Al'; SV.save(); }; $('#him').onchange = e => { s.him = e.target.value.trim() || 'Husband'; SV.save(); }; s.c.forEach((c, i) => { $('#cn' + i).onchange = e => { c.name = e.target.value.trim() || CONFIG.cats[i].name; SV.save(); }; $('#cc' + i).onchange = e => { c.coat = e.target.value; SV.save(); }; });
   $('#adn').onclick = () => maybeAd(true); $('#cp').onclick = async e => { const c = SV.code(); $('#code').value = c; try { await navigator.clipboard.writeText(c); e.target.textContent = 'Copied'; } catch { $('#code').select(); e.target.textContent = 'Select and copy it above'; } }; $('#rs').onclick = e => { try { SV.restore($('#code').value); home(); } catch { e.target.textContent = 'That code is nonsense'; } }; $('#wp').onclick = e => { if (e.target.dataset.y) { SV.wipe(); location.reload(); } else { e.target.dataset.y = 1; e.target.textContent = 'Lose everything? Tap again'; } };
 }
-function pause() { if (!playing || game.over || $('#modal').firstChild) return; game.paused = true; const b = box(`<h2>${pick(['Holding it in', 'Hole on pause', 'Clenched'])}</h2><p>${F(pick(['Take your time. It\'s not going anywhere. It\'s too big.', '{simon} has used this moment to sit on the remote.', 'If the doorbell went, it\'s another parcel for next door.']))}</p><h3>What your buttons do</h3><div class="pwl">${Object.entries(T.POWERS).map(([k, v]) => `<div><i class="pi" style="--pc:${v.col}">${svg(k)}<b>${S().inv[k]}</b></i><p><b>${esc(v.n)}.</b> ${esc(v.d)}</p></div>`).join('')}${game.cfg.paint ? '' : game.cats.filter(c => c.lvl).map(c => `<div><i class="pi" style="--pc:${c.i ? '#f3c79c' : '#fff0dc'}"><img src="${catFace(c.coat)}" alt=""></i><p><b>${esc(c.name)}.</b> ${T.CATJOB[c.i]} Tap him or his button.</p></div>`).join('')}</div><p class="note">Find them in mystery boxes, or buy them in the shop.</p><div class="btns"><button class="btn b" id="q">Give up</button><button class="btn" id="ok">Unclench</button></div>`); b.querySelector('#ok').onclick = () => { $('#modal').replaceChildren(); game.paused = false; }; b.querySelector('#q').onclick = () => { $('#modal').replaceChildren(); SV.save(); home(); }; }
+function pause() { if (!playing || game.over || $('#modal').firstChild) return; game.paused = true; const b = box(`<h2>${pick(['Holding it in', 'Hole on pause', 'Clenched'])}</h2><p>${F(pick(['Take your time. It\'s not going anywhere. It\'s too big.', '{simon} has used this moment to sit on the remote.', 'If the doorbell went, it\'s another parcel for next door.']))}</p><p class="now"><b>Your job:</b> ${esc(goalText(game, game.cfg.goal))}</p><h3>What your buttons do</h3><div class="pwl">${Object.entries(T.POWERS).map(([k, v]) => `<div><i class="pi" style="--pc:${v.col}">${svg(k)}<b>${S().inv[k]}</b></i><p><b>${esc(v.n)}.</b> ${esc(v.d)}</p></div>`).join('')}${game.cfg.paint ? '' : game.cats.filter(c => c.lvl).map(c => `<div><i class="pi" style="--pc:${c.i ? '#f3c79c' : '#fff0dc'}"><img src="${catFace(c.coat)}" alt=""></i><p><b>${esc(c.name)}.</b> ${T.CATJOB[c.i]} Tap him or his button.</p></div>`).join('')}</div><p class="note">Find them in mystery boxes, or buy them in the shop.</p><div class="btns"><button class="btn b" id="q">Give up</button><button class="btn" id="ok">Unclench</button></div>`); b.querySelector('#ok').onclick = () => { $('#modal').replaceChildren(); game.paused = false; }; b.querySelector('#q').onclick = () => { $('#modal').replaceChildren(); SV.save(); home(); }; }
 
 /* ---------- controls ---------- */
 let pid = null, ox = 0, oy = 0; const keys = {};
@@ -392,14 +415,15 @@ function controls() {
   const up = e => { if (e.pointerId === pid) stick(false); }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('lostpointercapture', up);
   const kb = () => { if (!game || pid != null) return; const x = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), y = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0), m = Math.hypot(x, y) || 1; game.input = { x: x / m, y: y / m }; };
   addEventListener('keydown', e => { if (/INPUT|SELECT/.test(e.target.tagName)) return; keys[e.key.toLowerCase()] = 1; if (e.key === 'Escape') pause(); if (playing && /^[1-7]$/.test(e.key)) $('#pows').children[e.key - 1]?.click(); kb(); }); addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; kb(); });
-  $('#pause').onclick = pause; $('#gtog').onclick = () => { sfx('tick'); clearTimeout(goal.t); S().goalShut = $('#goalbox').classList.contains('shut') ? 0 : 1; foldGoal(S().goalShut); };
+  $('#pause').onclick = pause;
+  $('#goal').onclick = () => { if (!phone() || !playing) return; sfx('tick'); goal.words = performance.now() + 5000; goal(true); };
   // the buttons sit where her thumb does on a phone, so a drag that starts on one still steers
   let bd = null; const pw = $('#pows'); pw.addEventListener('pointerdown', e => { bd = [e.clientX, e.clientY, e.pointerId]; }); pw.addEventListener('pointermove', e => { if (!bd || !playing || pid != null || e.pointerId !== bd[2] || Math.hypot(e.clientX - bd[0], e.clientY - bd[1]) < 12) return; pid = e.pointerId; ox = bd[0]; oy = bd[1]; bd = null; try { c.setPointerCapture(pid); } catch {} stick(true, ox, oy); }); for (const t of ['pointerup', 'pointercancel']) pw.addEventListener(t, () => { bd = null; }); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); SV.save(); } }); for (const ev of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(ev, e => { if (!/INPUT/.test(e.target.tagName)) e.preventDefault(); });
 }
 let lastT = 0, slowN = 0, frN = 0;
 function loop(t) {
   requestAnimationFrame(loop); const raw = (t - lastT) / 1000, dt = Math.min(.05, raw); lastT = t; if (!game || $('#screen').className === 'page') return; if (isDebug && window.AL.manual) return;
-  if (!game.paused) { game.update(dt); if (playing && !game.over) { hud(dt); if ((texT -= dt) < 0) { texT = (45 + Math.random() * 60) * (phone() ? 2 : 1); const x = [...T.TEXTS, ...CONFIG.extraTexts]; sms(pick(x)); } if ((newsT -= dt) < 0) { newsT = (55 + Math.random() * 50) * (phone() ? 2 : 1); newsFlash(WORLDS.indexOf(game.w)); } if (oddT > 0 && game.t > oddT) { oddT = 0; plan.f?.(); } if (game.P && (redT -= dt) < 0) { redT = 11 + Math.random() * 8; hole2(); } if (game.burn > 0 && (burnT -= dt) < 0) { burnT = 4; hole('hurry', true); } const he = $('#tags').querySelector('.hole:not(.fix)'); if (he) { const [x, y] = game.screen(game.me.x, 0, game.me.z - game.me.r * 1.3); he.style.left = Math.max(155, Math.min(innerWidth - 155, x)) + 'px'; he.style.top = Math.max(130, y) + 'px'; } if (capEl && game.cap) { const [x, y] = game.screen(game.cap.x, game.cap.r * 2.6 + 1, game.cap.z); capEl.style.left = Math.max(150, Math.min(innerWidth - 150, x)) + 'px'; capEl.style.top = Math.max(125, Math.min(innerHeight - 250, y)) + 'px'; } } }
+  if (!game.paused) { game.update(dt); if (playing && !game.over) { hud(dt); if ((texT -= dt) < 0) { if (!chat(6500)) texT = 9; else { texT = (45 + Math.random() * 60) * (phone() ? 3 : 1); const x = [...T.TEXTS, ...CONFIG.extraTexts]; sms(pick(x)); } } if ((newsT -= dt) < 0) { if (!chat(7000)) newsT = 9; else { newsT = (55 + Math.random() * 50) * (phone() ? 3 : 1); newsFlash(WORLDS.indexOf(game.w)); } } if (oddT > 0 && game.t > oddT) { oddT = 0; plan.f?.(); } if (game.P && (redT -= dt) < 0) { redT = 11 + Math.random() * 8; hole2(); } if (game.burn > 0 && (burnT -= dt) < 0) { burnT = 4; hole('hurry', true); } const he = $('#tags').querySelector('.hole:not(.fix)'); if (he) { const [x, y] = game.screen(game.me.x, 0, game.me.z - game.me.r * 1.3); he.style.left = Math.max(155, Math.min(innerWidth - 155, x)) + 'px'; he.style.top = Math.max(130, y) + 'px'; } if (capEl && game.cap) { const [x, y] = game.screen(game.cap.x, game.cap.r * 2.6 + 1, game.cap.z); capEl.style.left = Math.max(150, Math.min(innerWidth - 150, x)) + 'px'; capEl.style.top = Math.max(125, Math.min(innerHeight - 250, y)) + 'px'; } } }
   game.render(dt); if (raw < .2 && ++frN < 400) { if (raw > .026) slowN++; if (frN % 90 === 0) { if (slowN > 50) { const r = stage.r.getPixelRatio(); if (r > 1) { stage.r.setPixelRatio(Math.max(1, r - .5)); stage.resize(); } } slowN = 0; } }
 }
 async function alone() { if (S().set.voice != null) return; const b = box(`<h2>Are you alone?</h2><p style="font-size:20px">This game is for over-18s, is extremely rude, and has a narrator who says it all out loud.</p><div class="btns"><button class="btn b" id="n">No, shh</button><button class="btn" id="y">Yes. Go on.</button></div>`); const v = await ask(b, { '#y': 1, '#n': 2 }); S().set.voice = v === 1; $('#modal').replaceChildren(); }
