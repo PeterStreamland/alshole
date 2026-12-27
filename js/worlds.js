@@ -83,7 +83,7 @@ export const OBJECTIVES = {
   clear:  { n:'Clear out', d:'Swallow enough of the map.' },
   order:  { n:'One at a time', d:'Swallow the items in the right order. Only the next one counts.' },
   combo:  { n:'No breathing', d:'Build huge combos. Keep swallowing, do not stop.' },
-  avoid:  { n:'Allergies', d:'Fill the list, but every banned item costs you 8 seconds.' },
+  avoid:  { n:'Allergies', d:'Fill the list, but every banned item costs you 5 seconds.' },
   seek:   { n:'Have you looked properly?', d:'He has lost three things. They are lying about somewhere obvious.' },
   ration: { n:'Quality, not quantity', d:'You have a limited number of swallows. Make them big ones.' },
   exact:  { n:'Say when', d:'Fill up to the line and hold it there for 2 seconds. Go over and you will burp some out.' },
@@ -92,6 +92,10 @@ export const OBJECTIVES = {
   dark:   { n:'Lights off', d:'Fill the list in the dark. Feel your way round.' },
   quick:  { n:'A quickie', d:'The clock starts tiny. Everything you swallow adds time.' },
   treats: { n:'Dinner time', d:'Find the cat treats. Simon and Ted will be no help at all.' },
+  big:    { n:'Whoppers only', d:'Swallow enough of the really big stuff.' },
+  hunt:   { n:'Eat her', d:'Another hole has turned up. Get wider than her and swallow her. Follow the arrow.' },
+  zen:    { n:'Keep going', d:'There is more. There is so much more.' },
+  paint:  { n:'Paint the town red', d:'You are not swallowing. You are GUSHING. Cover everything.' },
   boss:   { n:'The big one', d:'It will not fit. Swallow tubs of butter until it does.' },
 };
 
@@ -107,5 +111,14 @@ export const TWISTS = {
   dark:    { n:'Lights off', d:'It is not that you look bad, love. It is ambience.', dark:1 },
   bouncy:  { n:'New mattress', d:'Everything bounces.', bouncy:1 },
   express: { n:'In a rush', d:'You are faster. So is the clock.', speed:1.45, time:.7 },
+  fire:    { n:'Some of this is on fire', d:'Swallow anything burning and you have 15 seconds to get some water down you, or half your dinner comes back up.', fire:1 },
   lively:  { n:'Restless', d:'Nothing will sit still.', lively:1 },
 };
+
+// Paint the Town Red: bonus rounds. Everything is white. For now.
+export const PAINT = [
+  { id:'wedding', name:'The Whitest Wedding', blurb:"Sixty guests. White theme. White carpet. You came as you are.", scale:20, sky:['#ffe3ee','#ffb3cf'], ground:'tiles', c:['#ffffff','#f3ebe4'], edge:'#e8c9d4', accent:'#ff8fc0', items:['napkin','candle','wtrainers','gown','teddy','cake','bride','usher','swan','ppiano','marquee','wrolls'] },
+  { id:'showhome', name:'Show Home, Plot 6', blurb:"Please remove your shoes. And, oh God, please sit on a towel.", scale:14, sky:['#fff6e6','#ffd9a8'], ground:'tiles', c:['#fffdf8','#f4eee3'], edge:'#d9c7a5', accent:'#c9a66b', items:['napkin','loorolls','candle','wtrainers','teddy','toilet','bath','duvet','washer','wsofa','ppiano','fridge'] },
+  { id:'cricket', name:'Lower Clenching Cricket Club', blurb:"They wear white. They stop for tea. They have not planned for you.", scale:22, sky:['#c9f0ff','#8ad3ee'], ground:'grass', c:['#a6dc78','#97d067'], edge:'#8a5a34', accent:'#ffffff', items:['napkin','egg','wtrainers','loorolls','teddy','cricketer','sheep','usher','washline','duvet','marquee','wrolls'] },
+  { id:'ski', name:"Val d'Ooze", blurb:"Fresh powder. Not for long.", scale:26, sky:['#dff4ff','#9fd4f5'], ground:'snow', c:['#ffffff','#eef6ff'], edge:'#b9d6ea', accent:'#38bdf8', items:['snowball','napkin','wtrainers','teddy','snowman','skier','sheep','swan','duvet','washline','igloo','marquee'] },
+];

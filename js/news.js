@@ -2,6 +2,9 @@
 // World numbers: 0 kitchen ... 9 London, 10 Grand Canyon, 11 space, 12 Milky Way, 13 universe.
 // Shown as a TV bulletin (tv), radio (radio), or somebody's post online (post).
 export const NEWS = [
+[1,13,'tv','NEWS AT HEN','Firefighters say the blaze was "deep-seated" and that {al} "could have been more careful what she sat on".'],
+[1,9,'radio','GASH FM','A reminder that if your minge IS on fire, do not run. Stop, drop, and squat over a paddling pool.'],
+[2,13,'post','Fire Brigade','Lads are fine thanks for asking. Three of them went in. They say its roomy'],
 [4,13,'tv','NEWS AT HEN','Police are looking for a caped capybara on a hoover. They do not want to speak to him. They\'d just like to look.'],
 [3,9,'post','Hoover Repairs, Corby','He was in again. Same hoover. Same "problem". I\'ve told him we don\'t do that kind of service'],
 [5,13,'radio','GASH FM','A listener writes: "I was counted by a stranger in a cape. I feel strangely valued."'],

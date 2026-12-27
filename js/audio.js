@@ -34,6 +34,13 @@ export function sfx(n, x = 1) {
       case 'power': [0, 7, 12, 19].forEach((s, i) => tone(440 * Math.pow(2, s / 12), .1, { type: 'square', v: .07, at: i * .04 })); break;
       case 'win': case 'fanfare': [[0, 0], [4, .1], [7, .2], [12, .3], [7, .42], [12, .5]].forEach(([s, t]) => tone(392 * Math.pow(2, s / 12), .22, { type: 'sawtooth', v: .1, at: t })); break;
       case 'lose': [[7, 0], [6, .22], [5, .44], [4, .66]].forEach(([s, t], i) => tone(262 * Math.pow(2, s / 12), i === 3 ? .9 : .22, { type: 'sawtooth', v: .12, at: t })); break;
+      case 'fire': noise(1.6, { f: 700, to: 2600, q: .8, v: .4 }); tone(700, .5, { type: 'sawtooth', to: 1400, v: .1 }); break;
+      case 'squirt': noise(.5, { f: 900, to: 250, q: 1.2, v: .5 }); tone(170, .35, { to: 60, v: .3 }); break;
+      case 'whoosh': noise(.75, { f: 400, to: 3200, q: 1.6, v: .35 }); tone(300, .7, { to: 900, v: .08 }); break;
+      case 'plug': tone(110, .35, { to: 38, v: .9 }); tone(420, .09, { to: 90, v: .5 }); noise(.14, { f: 500, to: 120, v: .6 }); noise(.6, { f: 2600, to: 500, v: .12, at: .25 }); break;
+      case 'splat': noise(.12, { f: 700, to: 200, q: .8, v: .28 }); break;
+      case 'steam': noise(1.8, { f: 5000, to: 1500, q: .6, v: .4 }); break;
+      case 'crash': noise(.9, { f: 500, to: 80, q: .6, v: .7 }); [0, .12, .2, .33].forEach(t => tone(160 - t * 200, .16, { type: 'square', to: 50, v: .16, at: t })); break;
       case 'hoover': noise(2.6, { f: 300, to: 1400, q: 3, v: .3 }); tone(88, 2.6, { type: 'sawtooth', to: 128, v: .1, a: .5 }); tone(178, 2.6, { type: 'sawtooth', to: 254, v: .05, a: .5 }); break;
       case 'sup': noise(.13, { f: 500, to: 2600, q: 4, v: .22 }); tone(260, .07, { to: 90, v: .12, at: .1 }); break;
       case 'laugh': [0, .2, .4].forEach((t, i) => tone(196 - i * 18, .15, { type: 'sawtooth', to: 150 - i * 14, v: .13, at: t })); tone(98, 1, { type: 'triangle', to: 65, v: .25, at: .6 }); break;
@@ -59,6 +66,6 @@ export function playMusic(world = 0, calm = false) {
 let vo; export function voice(t, force, deep) {
   if (!on.voice || !('speechSynthesis' in window)) return; try {
     const s = speechSynthesis; if (s.speaking && !force) return; if (force) s.cancel(); if (!vo) { const v = s.getVoices(); vo = v.find(x => /en-GB/i.test(x.lang) && /daniel|arthur|male|george/i.test(x.name)) || v.find(x => /en-GB/i.test(x.lang)) || v.find(x => /^en/i.test(x.lang)); }
-    const u = new SpeechSynthesisUtterance(t.replace(/[*_]/g, '')); if (vo) u.voice = vo; u.lang = 'en-GB'; u.rate = deep ? .9 : 1.02; u.pitch = deep ? .35 : .85; s.speak(u);
+    const u = new SpeechSynthesisUtterance(t.replace(/[*_]/g, '')); if (vo) u.voice = vo; u.lang = 'en-GB'; u.rate = deep === 2 ? 1.12 : deep ? .9 : 1.02; u.pitch = deep === 2 ? 1.5 : deep ? .35 : .85; s.speak(u);
   } catch {}
 }

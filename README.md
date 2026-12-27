@@ -4,9 +4,11 @@ A very rude 18+ game about a hole that keeps getting bigger. Drag it about, swal
 
 ## What's in it
 
-- **Campaign:** 14 worlds, 140 levels, 15 kinds of objective, a boss per world. Then it loops, harder and ruder.
+- **Campaign:** 14 worlds, 140 levels, 17 kinds of objective, a boss per world. Every map opens outward: finish a job, a wall comes down, and there is a bigger ring with a new job in it. Up to four rings, usually five to ten minutes a level. Then it loops, harder and ruder.
+- **Fire:** some levels are partly alight. Swallow something burning and there are 15 seconds to find water before dinner comes back up.
+- **Paint the Town Red:** the hole gushes, everything is white, cover as much as possible. A bonus round after every fourth win, or from the front page. He turns up at the end with a giant tampon.
 - **Hole Lotta Rivals** (arena), **Bottomless** (endless run with perks), **Take It Slow** (no clock), **Today's Quickie** (daily, with a streak).
-- 215 things to swallow, 30 rare finds, upgrades, rims, trails, certificates, daily chores.
+- 240-odd things to swallow or ruin, 30 rare finds, upgrades, rims, trails, certificates, daily chores.
 - Simon and Ted, who sit on the hole until bribed.
 - **Count Cappy**, a caped capybara with a hoover, and his twelve-part life story.
 - Ten rare peculiar events, breaking news, and texts from a husband who is not getting any.
@@ -16,7 +18,7 @@ The panic button (triangle, top right) turns the screen into a knitting pattern.
 
 ## Make it personal
 
-Open `js/config.js`. Names, cat colours, your own narrator lines and your own texts all live there. Names and cat colours can also be changed in the game's Settings.
+Open `js/config.js`. Names, cat colours, what he looks like (`himLook`), your own narrator lines and your own texts all live there. Names and cat colours can also be changed in the game's Settings.
 
 Other words: `js/lines.js` (narrator, texts), `js/news.js`, `js/ads.js`, `js/cappy.js` (the Count and the events), `js/objects.js` (what each object says), `js/worlds.js` (level titles).
 

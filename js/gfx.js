@@ -184,7 +184,7 @@ export function paintGround(world, half, rnd) {
   // worn border
   g.strokeStyle = world.accent; g.lineWidth = 1.1 * u; g.strokeRect(.2 * u, .2 * u, S - .4 * u, S - .4 * u);
   g.strokeStyle = '#fff'; g.lineWidth = .28 * u; g.strokeRect(1 * u, 1 * u, S - 2 * u, S - 2 * u);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.onUpdate = () => { t.onUpdate = null; cv.width = cv.height = 1; }; return t;
 }
 export function skyTex([a, b], dark) {
   const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 256);
