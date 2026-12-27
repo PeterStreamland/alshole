@@ -133,3 +133,4 @@ body.flush #hud{background:radial-gradient(ellipse at center,#ff3b0000 35%,#ff3b
 @media(max-width:720px),(max-height:620px){#goal{width:200px;font-size:13px;padding:6px 9px 7px}#goal .do{font-size:15px}#goal .r{grid-template-columns:26px 1fr auto;gap:6px}#goal .r img{width:26px;height:23px}#goal .r b,#goal .ln b{font-size:14px}}
 #panic{width:auto;padding:0 13px;border-radius:99px;font:800 16px/1 Grandstander,sans-serif;color:var(--ink)}
 #top{position:relative;z-index:2}@media(max-width:720px){#top{grid-template-columns:auto 1fr}#clock{grid-area:1/1}#rightbtns{grid-area:1/2;justify-self:end}#goal{grid-area:2/1/3/3}#burn{top:calc(230px + var(--st))}}
+#goal .r span{white-space:normal;text-overflow:clip}

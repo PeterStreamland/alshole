@@ -36,4 +36,4 @@ Progress saves on the device. Settings can copy it to another device as a code.
 
 ## Borrowed bits
 
-three.js (MIT, licence in `vendor/`). Fonts: Chango and Grandstander (SIL Open Font License).
+three.js (MIT, licence in `vendor/`). Music by Kevin MacLeod, incompetech.com (CC BY 4.0, see `music/CREDITS.md`; the credit in Settings has to stay). Fonts: Chango and Grandstander (SIL Open Font License).

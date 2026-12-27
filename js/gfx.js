@@ -88,23 +88,6 @@ export function clipHoles(mat) {
   return mat;
 }
 
-// Anything standing between the camera and the hole goes see-through, so she can always find it.
-export const viewU = { uCam: { value: new THREE.Vector3() }, uTgt: { value: new THREE.Vector3() }, uRad: { value: 2 } };
-export function seeThrough(mat) {
-  mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, viewU);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', `#include <project_vertex>
-      vec4 wq=vec4(transformed,1.);
-      #ifdef USE_INSTANCING
-      wq=instanceMatrix*wq;
-      #endif
-      vWP=(modelMatrix*wq).xyz;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;uniform vec3 uCam,uTgt;uniform float uRad;').replace('void main() {', `void main() {
-      vec3 ax=uCam-uTgt;float tt=dot(vWP-uTgt,ax)/dot(ax,ax);
-      if(tt>.1&&vWP.y>1.2){float dd=length(vWP-uTgt-ax*tt);vec2 px=floor(mod(gl_FragCoord.xy,vec2(4.)));float ch=mod(px.x*2.+px.y*3.,4.)/4.;if(ch<1.05*(1.-smoothstep(uRad*.7,uRad*1.3,dd))-.2||tt>.8)discard;}`);
-  };
-  return mat;
-}
 
 const hexMix = (a, b, t) => '#' + _c.set(a).lerp(new THREE.Color(b), t).getHexString();
 export function makeHole(rim) {
@@ -126,6 +109,8 @@ export function makeHole(rim) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const ring = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 80, specular: 0x444444 }));
   ring.position.y = .02; ring.renderOrder = 2; grp.add(ring);
+  // when something solid is standing in front, a thin line still shows where the hole is
+  const ghost = new THREE.Mesh(new THREE.TorusGeometry(1.05, .022, 4, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, depthFunc: THREE.GreaterDepth, depthWrite: false, transparent: true, opacity: .85 })); ghost.position.y = .1; ghost.renderOrder = 5; ring.add(ghost);
   // the drop
   const w = new THREE.CylinderGeometry(1, .93, 1, 48, 10, true).toNonIndexed(); w.translate(0, -.5, 0);
   const wp = w.attributes.position, wc = new Float32Array(wp.count * 3), top = new THREE.Color(inside), blk = new THREE.Color('#050208');

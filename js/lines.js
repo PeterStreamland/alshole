@@ -109,7 +109,7 @@ export const RANKS = [[1,"Barely a Dimple"],[3,"Loose Change Purse"],[5,"Enthusi
 
 export const UPGRADES = {
   width:  { n:'Pre-Stretched', d:'Start every level wider.', per:'+4% starting width', max:20, base:90, q:["A gentle warm-up.","Two fingers of gin.","Yoga. Sort of.","The full Swedish."] },
-  suck:   { n:'Suction', d:'Pulls things in from further away.', per:'+8% reach', max:20, base:80, q:["A polite slurp.","Henry Hoover.","Industrial Dyson.","Jet engine."] },
+  suck:   { n:'Slippery Rim', d:'Things lose their footing sooner at the edge.', per:'tips in 8% sooner', max:20, base:80, q:["A light polish.","Freshly Mr Sheened.","Bath oil on lino.","Greased otter."] },
   speed:  { n:'Lubrication', d:'Glide about faster.', per:'+3% speed', max:20, base:70, q:["A dab.","A dollop.","The family tub.","Trawlerman's bucket."] },
   time:   { n:'Stamina', d:'Longer on the clock.', per:'+3 seconds', max:20, base:100, q:["Longer than him.","Twice as long as him. So, still not long.","A full episode.","Box set."] },
   elastic:{ n:'Elasticity', d:'Grow faster from everything you swallow.', per:'+4% growth', max:20, base:110, q:["New tights.","Old tights.","Maternity jeans.","Bungee cord."] },
@@ -120,7 +120,7 @@ export const UPGRADES = {
 
 export const POWERS = {
   lube:  { n:'Lube', d:'Fast and slippy for 8 seconds.', cost:60, col:'#38bdf8' },
-  suckp: { n:'Deep Breath', d:'Massive suction for 8 seconds.', cost:80, col:'#a855f7' },
+  suckp: { n:'Deep Breath', d:'The only time it sucks. A good hard one, for 8 seconds.', cost:80, col:'#a855f7' },
   wide:  { n:'Relax Those Muscles', d:'40% wider for 8 seconds.', cost:100, col:'#ef4444' },
   hold:  { n:'Hold It', d:'Stops the clock for 8 seconds.', cost:90, col:'#22c55e' },
   queef: { n:'The Queef', d:'A thunderous gust. Blows everything nearby up, then down.', cost:120, col:'#f59e0b' },
