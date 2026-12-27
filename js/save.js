@@ -1,0 +1,20 @@
+// Saving: on the device straight away, and to Claude's private per-person storage when the game runs as an artifact.
+import { CONFIG } from './config.js';
+const KEY = 'alshole.save.v1';
+export const fresh = () => ({ v: 1, t: 0, coins: 100, next: 0, stars: {}, up: {}, inv: { lube: 2, suckp: 2, wide: 1, hold: 1, queef: 2 }, rims: ['plain'], rim: 'plain', trails: ['none'], trail: 'none', treats: 0, catLvl: [0, 0], kinds: {}, rares: [], stats: {}, ach: [], pts: 0, set: { music: true, sfx: true, voice: null, ads: true, events: true, news: true, texts: true, her: CONFIG.her, him: CONFIG.him, c: CONFIG.cats.map(c => ({ ...c })) }, daily: { last: '', streak: 0, best: 0 }, tasks: null, adIn: 6, evIn: 4, odd: {}, cap: { in: 5, st: 2, met: 0, n: 0, ch: 0, post: 0 }, seenEnd: 0, rung: 0 });
+export let S = fresh(); let cloud = null, dirtyT = 0;
+const merge = d => { const f = fresh(); return { ...f, ...d, inv: { ...f.inv, ...d.inv }, set: { ...f.set, ...d.set }, daily: { ...f.daily, ...d.daily }, cap: { ...f.cap, ...d.cap } }; };
+export function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v) S = merge(d); } catch {} return S; }
+export function save() { S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} if (cloud) { clearTimeout(dirtyT); dirtyT = setTimeout(push, 2500); } }
+let busy = false; async function push() { if (busy) { dirtyT = setTimeout(push, 2000); return; } busy = true; try { await cloud.set({ data: JSON.stringify(S), pts: S.pts }); } catch {} busy = false; }
+export async function connectCloud(onNewer) {
+  try {
+    if (!window.claude?.use) return; const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); const id = await user?.id?.(); if (!db || !id) return;
+    const ref = db.doc('data/users/' + id + '/save'), snap = await ref.get(); if (snap.metadata?.fromCache && !snap.exists) return;
+    if (snap.exists) { const d = JSON.parse(snap.data().data); if (d.pts > S.pts) { S = merge(d); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} onNewer(); } }
+    cloud = ref; if (S.pts) push();
+  } catch {}
+}
+export const code = () => btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+export function restore(c) { const d = JSON.parse(decodeURIComponent(escape(atob(c.trim())))); if (!d.v) throw 0; S = merge(d); save(); }
+export function wipe() { S = fresh(); save(); }

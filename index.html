@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Al's Hole</title>
+<meta name="claude:search" content="A crude, tongue-in-cheek 18+ 3D game in the style of Hole.io and All in Hole. Drag a hole around fourteen worlds, swallow everything, grow from kitchen peas to galaxies. Campaign, arena, roguelike, zen and daily modes, two judgemental cats, breaking news and joke adverts that are absurdly hard to skip. Saucy seaside postcard look.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Al's Hole">
+<meta name="theme-color" content="#0fa3b1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Game"></canvas>
+<div id="hud" hidden>
+  <div id="top">
+    <div id="goal"></div>
+    <div id="clock"><b>0:00</b><i><u></u></i></div>
+    <div id="rightbtns"><button class="rb" id="panic" aria-label="Panic button"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 9v5M12 17v.5"/></svg></button><button class="rb" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  </div>
+  <div id="combo"></div><div id="floats"></div><div id="tags"></div>
+  <div id="say" role="status"></div>
+  <div id="bottom"><div id="size"><span></span><i><u></u></i></div><div id="pows"></div></div>
+</div>
+<div id="news"></div><div id="texts"></div>
+<main id="screen"></main>
+<div id="modal"></div><div id="adhost"></div>
+<div id="stick" hidden><i></i></div>
+<div id="load"><div class="lhole"></div><p>Warming the rim</p></div>
+<div id="knit" hidden></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
